@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from common.graphviz import dot_escape as _dot_escape
-
 from phylogeny.neighbor_joining import neighbor_joining
 from phylogeny.upgma import Cluster, to_newick, upgma
 from treecomparison.comparison import NewickNode
@@ -36,7 +35,10 @@ def reconstruct_tree(matrix_payload: dict[str, Any], *, method: str) -> Cluster:
     }
     if method_key not in reconstructors:
         raise ValueError(f"Unknown reconstruction method: {method}")
-    return reconstructors[method_key](matrix_payload["labels"], matrix_payload["matrix"])
+
+    return reconstructors[method_key](
+        matrix_payload["labels"], matrix_payload["matrix"]
+    )
 
 
 def reconstructed_tree_to_dot(
@@ -54,15 +56,15 @@ def reconstructed_tree_to_dot(
     """
     lines = [
         f"digraph {graph_name} {{",
-        f"  graph [rankdir=LR, bgcolor=\"{colors['page_bg']}\", margin=0.08];",
-        "  node [shape=box, style=\"rounded,filled\", "
-        f"fillcolor=\"{colors['surface_elevated']}\", "
-        f"color=\"{colors['border_strong']}\", "
-        f"fontcolor=\"{colors['text']}\", "
-        "fontname=\"Helvetica\", fontsize=11];",
-        f"  edge [color=\"{colors['text_subtle']}\", "
-        f"fontcolor=\"{colors['text_muted_strong']}\", "
-        "fontname=\"Helvetica\", fontsize=10];",
+        f'  graph [rankdir=LR, bgcolor="{colors["page_bg"]}", margin=0.08];',
+        '  node [shape=box, style="rounded,filled", '
+        f'fillcolor="{colors["surface_elevated"]}", '
+        f'color="{colors["border_strong"]}", '
+        f'fontcolor="{colors["text"]}", '
+        'fontname="Helvetica", fontsize=11];',
+        f'  edge [color="{colors["text_subtle"]}", '
+        f'fontcolor="{colors["text_muted_strong"]}", '
+        'fontname="Helvetica", fontsize=10];',
     ]
     for node in _walk_clusters(root):
         lines.append(
@@ -74,6 +76,7 @@ def reconstructed_tree_to_dot(
                 f'  "{_dot_escape(_cluster_id(node))}" -> "{_dot_escape(_cluster_id(child))}" '
                 f'[label="{branch_length:.4g}"];'
             )
+
     lines.append("}")
     return "\n".join(lines)
 
@@ -105,15 +108,15 @@ def calibrated_tree_to_dot(
     # Match reconstructed-tree layout and colors so workflow stages feel continuous.
     lines = [
         f"digraph {graph_name} {{",
-        f"  graph [rankdir=LR, bgcolor=\"{colors['page_bg']}\", margin=0.08];",
-        "  node [shape=box, style=\"rounded,filled\", "
-        f"fillcolor=\"{colors['surface_elevated']}\", "
-        f"color=\"{colors['border_strong']}\", "
-        f"fontcolor=\"{colors['text']}\", "
-        "fontname=\"Helvetica\", fontsize=11];",
-        f"  edge [color=\"{colors['text_subtle']}\", "
-        f"fontcolor=\"{colors['text_muted_strong']}\", "
-        "fontname=\"Helvetica\", fontsize=10];",
+        f'  graph [rankdir=LR, bgcolor="{colors["page_bg"]}", margin=0.08];',
+        '  node [shape=box, style="rounded,filled", '
+        f'fillcolor="{colors["surface_elevated"]}", '
+        f'color="{colors["border_strong"]}", '
+        f'fontcolor="{colors["text"]}", '
+        'fontname="Helvetica", fontsize=11];',
+        f'  edge [color="{colors["text_subtle"]}", '
+        f'fontcolor="{colors["text_muted_strong"]}", '
+        'fontname="Helvetica", fontsize=10];',
     ]
     for node in nodes:
         node_id = identifiers[id(node)]
@@ -124,9 +127,8 @@ def calibrated_tree_to_dot(
             child_id = identifiers[id(child)]
             # Calibrated branches are expressed in million years.
             length = "" if child.branch_length is None else f"{child.branch_length:.4g}"
-            lines.append(
-                f'  "{node_id}" -> "{child_id}" [label="{length}"];'
-            )
+            lines.append(f'  "{node_id}" -> "{child_id}" [label="{length}"];')
+
     lines.append("}")
     return "\n".join(lines)
 
@@ -141,10 +143,13 @@ def _walk_clusters(root: Cluster) -> list[Cluster]:
     nodes = [root]
     if root.left is not None:
         nodes.extend(_walk_clusters(root.left))
+
     if root.right is not None:
         nodes.extend(_walk_clusters(root.right))
+
     if root.third is not None:
         nodes.extend(_walk_clusters(root.third))
+
     return nodes
 
 
@@ -158,10 +163,13 @@ def _cluster_children(root: Cluster) -> list[tuple[Cluster, float]]:
     # Only include edges that have both a child node and a calculated branch length.
     if root.left is not None and root.left_branch_length is not None:
         children.append((root.left, root.left_branch_length))
+
     if root.right is not None and root.right_branch_length is not None:
         children.append((root.right, root.right_branch_length))
+
     if root.third is not None and root.third_branch_length is not None:
         children.append((root.third, root.third_branch_length))
+
     return children
 
 
@@ -186,4 +194,5 @@ def _cluster_label(cluster: Cluster) -> str:
     # UPGMA heights are meaningful; NJ internal nodes keep height at zero as a placeholder.
     if cluster.height == 0.0:
         return "cluster"
+
     return f"cluster\nheight {cluster.height:.4g}"

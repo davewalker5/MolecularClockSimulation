@@ -20,12 +20,23 @@ def build_parser() -> argparse.ArgumentParser:
     """
     # Keep the CLI surface intentionally small to match the project brief.
     parser = argparse.ArgumentParser()
-    parser.add_argument("-i", "--input", required=True, type=Path,
-                        help="Path to an aligned FASTA file")
-    parser.add_argument("-o", "--output", required=True, type=Path,
-                        help="Directory where distance_matrix_<type>.json and distance_matrix_<type>.csv will be written")
-    parser.add_argument("-dt", "--distance-type", choices=DISTANCE_TYPES, default="hamming",
-                        help="Distance metric to calculate: hamming, proportional, jc69, k80, f81, or hky85")
+    parser.add_argument(
+        "-i", "--input", required=True, type=Path, help="Path to an aligned FASTA file"
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        required=True,
+        type=Path,
+        help="Directory where distance_matrix_<type>.json and distance_matrix_<type>.csv will be written",
+    )
+    parser.add_argument(
+        "-dt",
+        "--distance-type",
+        choices=DISTANCE_TYPES,
+        default="hamming",
+        help="Distance metric to calculate: hamming, proportional, jc69, k80, f81, or hky85",
+    )
     return parser
 
 

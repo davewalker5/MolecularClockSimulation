@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import math
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -44,16 +44,23 @@ def validate_distance_matrix(labels: list[str], matrix: list[list[float]]) -> No
     """
     if len(labels) < 2:
         raise ValueError("Distance matrix must contain at least two taxa")
+
     if any(not isinstance(label, str) or not label.strip() for label in labels):
         raise ValueError("All taxa must have non-empty string labels")
+
     if len(set(labels)) != len(labels):
         raise ValueError("Taxon labels must be unique")
+
     if len(matrix) != len(labels):
-        raise ValueError("Distance matrix must be square and match the number of labels")
+        raise ValueError(
+            "Distance matrix must be square and match the number of labels"
+        )
 
     for row_index, row in enumerate(matrix):
         if not isinstance(row, list) or len(row) != len(labels):
-            raise ValueError("Distance matrix must be square and contain every taxon pair")
+            raise ValueError(
+                "Distance matrix must be square and contain every taxon pair"
+            )
 
         for column_index, value in enumerate(row):
             # Booleans are numbers in Python, but are not meaningful evolutionary distances.
@@ -61,10 +68,12 @@ def validate_distance_matrix(labels: list[str], matrix: list[list[float]]) -> No
                 raise ValueError(
                     f"Distance at row {row_index}, column {column_index} must be numeric"
                 )
+
             if not math.isfinite(value):
                 raise ValueError(
                     f"Distance at row {row_index}, column {column_index} must be finite"
                 )
+
             if value < 0:
                 raise ValueError("Distances must be non-negative")
 
@@ -114,7 +123,9 @@ def load_distance_matrix_with_metric(
     if (
         not isinstance(distance_metric, str)
         or not distance_metric
-        or not all(character.isalnum() or character in "_-" for character in distance_metric)
+        or not all(
+            character.isalnum() or character in "_-" for character in distance_metric
+        )
     ):
         raise ValueError(
             "Distance matrix JSON must contain a filename-safe 'distance_metric' string"
@@ -133,6 +144,7 @@ def _load_distance_matrix_payload(path: str | Path) -> dict[str, Any]:
     input_path = Path(path)
     if not input_path.exists():
         raise ValueError(f"Input distance matrix does not exist: {input_path}")
+
     if not input_path.is_file():
         raise ValueError(f"Input distance matrix path is not a file: {input_path}")
 
@@ -141,14 +153,20 @@ def _load_distance_matrix_payload(path: str | Path) -> dict[str, Any]:
         with input_path.open(encoding="utf-8") as handle:
             payload: Any = json.load(handle)
     except json.JSONDecodeError as error:
-        raise ValueError(f"Input distance matrix is not valid JSON: {error.msg}") from error
+        raise ValueError(
+            f"Input distance matrix is not valid JSON: {error.msg}"
+        ) from error
 
     if not isinstance(payload, dict):
         raise ValueError("Distance matrix JSON must contain an object")
+
     labels = payload.get("labels")
     matrix = payload.get("matrix")
     if not isinstance(labels, list) or not isinstance(matrix, list):
-        raise ValueError("Distance matrix JSON must contain 'labels' and 'matrix' lists")
+        raise ValueError(
+            "Distance matrix JSON must contain 'labels' and 'matrix' lists"
+        )
+
     return payload
 
 
@@ -179,6 +197,7 @@ def cluster_distance(
 
     if not distances:
         raise ValueError("Clusters must each contain at least one taxon")
+
     return sum(distances) / len(distances)
 
 
@@ -193,8 +212,7 @@ def upgma(labels: list[str], matrix: list[list[float]]) -> Cluster:
 
     # Start with one height-zero leaf cluster for each taxon.
     clusters = [
-        Cluster(name=label, members=(label,), height=0.0)
-        for label in sorted(labels)
+        Cluster(name=label, members=(label,), height=0.0) for label in sorted(labels)
     ]
 
     while len(clusters) > 1:
@@ -207,7 +225,7 @@ def upgma(labels: list[str], matrix: list[list[float]]) -> Cluster:
                 right,
             )
             for left_index, left in enumerate(clusters)
-            for right in clusters[left_index + 1:]
+            for right in clusters[left_index + 1 :]
         ]
         distance, _, first, second = min(
             candidates,
@@ -230,7 +248,8 @@ def upgma(labels: list[str], matrix: list[list[float]]) -> Cluster:
 
         # Replace both children with their parent, retaining name order for stable ties.
         clusters = [
-            cluster for cluster in clusters
+            cluster
+            for cluster in clusters
             if cluster is not first and cluster is not second
         ]
         clusters.append(merged)
@@ -245,6 +264,7 @@ def to_newick(cluster: Cluster) -> str:
     :param cluster: Root cluster returned by upgma.
     :return: Newick tree ending with a semicolon.
     """
+
     def render(node: Cluster) -> str:
         """Render one node and its descendants without a trailing semicolon.
 
@@ -254,6 +274,7 @@ def to_newick(cluster: Cluster) -> str:
         # Leaves contribute their label; internal nodes recursively contribute two children.
         if node.left is None and node.right is None and node.third is None:
             return _quote_newick_label(node.name)
+
         children = [
             (node.left, node.left_branch_length),
             (node.right, node.right_branch_length),
@@ -264,9 +285,14 @@ def to_newick(cluster: Cluster) -> str:
             # NJ uses a three-way final node, while UPGMA uses binary internal nodes.
             if child is None and branch_length is None:
                 continue
+
             if child is None or branch_length is None:
-                raise ValueError("Internal clusters must pair every child with a branch length")
+                raise ValueError(
+                    "Internal clusters must pair every child with a branch length"
+                )
+
             child_fragments.append(f"{render(child)}:{branch_length:.6f}")
+
         if len(child_fragments) < 2:
             raise ValueError("Internal clusters must have at least two children")
 
@@ -300,4 +326,5 @@ def _quote_newick_label(label: str) -> str:
     if any(character.isspace() or character in "(),:;[]'" for character in label):
         escaped_label = label.replace("'", "''")
         return f"'{escaped_label}'"
+
     return label

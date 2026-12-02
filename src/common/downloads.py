@@ -53,7 +53,10 @@ def default_download_stem(
         suffix = "_".join(part for part in (method, reconstruction_algorithm) if part)
         return f"calibrated_tree_{suffix}" if suffix else "calibrated_tree"
 
-    if selection in {DOWNLOAD_RECONSTRUCTED_TREE_NEWICK, DOWNLOAD_RECONSTRUCTED_TREE_PNG}:
+    if selection in {
+        DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
+        DOWNLOAD_RECONSTRUCTED_TREE_PNG,
+    }:
         # A reconstructed tree is identified by both stages that produced it.
         method = distance_matrix.get("distance_metric") if distance_matrix else None
         suffix = "_".join(part for part in (method, reconstruction_algorithm) if part)
@@ -87,8 +90,10 @@ def download_unavailable_warning(
     # Check the representation required by the selected reconstruction format.
     if selection == DOWNLOAD_RECONSTRUCTED_TREE_NEWICK and reconstructed_newick is None:
         return "You must reconstruct a tree before downloading it."
+
     if selection == DOWNLOAD_RECONSTRUCTED_TREE_PNG and reconstructed_dot is None:
         return "You must reconstruct a tree before downloading it."
+
     return None
 
 
@@ -104,10 +109,13 @@ def validate_download_stem(value: str) -> tuple[str | None, str | None]:
     # Streamlit download names must be plain filenames rather than paths.
     if "/" in stem or "\\" in stem:
         return None, "Enter a file stem only, without a folder or path."
+
     if stem in {".", ".."}:
         return None, "Enter a file stem, not a relative path marker."
+
     if PurePath(stem).suffix:
         return None, "Enter the name without a file extension."
+
     return stem, None
 
 
@@ -160,5 +168,6 @@ def synchronize_download_state(
         state[stem_key] = ""
     elif reset_stem or was_unavailable:
         state[stem_key] = default_download_stem(selection, distance_matrix)
+
     state[unavailable_key] = warning is not None
     return warning

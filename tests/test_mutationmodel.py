@@ -16,7 +16,6 @@ from biology.mutation import (
     validate_exchangeability_rates,
 )
 
-
 HKY85_EQUIVALENT_RATES = {
     "A_C": 1.0,
     "A_G": 2.0,
@@ -93,7 +92,9 @@ def test_legacy_transition_weight_sensitivity_changes_observed_fraction():
     uniform_rng = random.Random(789)
     biased_rng = random.Random(789)
     uniform_draws = Counter(
-        mutate_base("C", transition_weight=1.0, transversion_weight=1.0, rng=uniform_rng)
+        mutate_base(
+            "C", transition_weight=1.0, transversion_weight=1.0, rng=uniform_rng
+        )
         for _ in range(10000)
     )
     biased_draws = Counter(
@@ -266,22 +267,26 @@ def test_biology_settings_reject_invalid_exchangeability_rates():
     :return: None.
     """
     with pytest.raises(ValueError, match="exactly"):
-        validate_exchangeability_rates({
-            "A_C": 1.0,
-            "A_G": 1.0,
-            "A_T": 1.0,
-            "C_G": 1.0,
-            "C_T": 1.0,
-        })
+        validate_exchangeability_rates(
+            {
+                "A_C": 1.0,
+                "A_G": 1.0,
+                "A_T": 1.0,
+                "C_G": 1.0,
+                "C_T": 1.0,
+            }
+        )
     with pytest.raises(ValueError, match="greater than zero"):
-        validate_exchangeability_rates({
-            "A_C": 1.0,
-            "A_G": 1.0,
-            "A_T": 1.0,
-            "C_G": 1.0,
-            "C_T": 1.0,
-            "G_T": 0.0,
-        })
+        validate_exchangeability_rates(
+            {
+                "A_C": 1.0,
+                "A_G": 1.0,
+                "A_T": 1.0,
+                "C_G": 1.0,
+                "C_T": 1.0,
+                "G_T": 0.0,
+            }
+        )
     with pytest.raises(ValueError, match="Invalid exchangeability pair key"):
         BiologySettings(
             exchangeability_rates={
@@ -322,16 +327,18 @@ def test_load_biology_settings_reads_equilibrium_frequencies(tmp_path):
     """
     biology_path = tmp_path / "biology.json"
     biology_path.write_text(
-        json.dumps({
-            "transition_weight": 2.0,
-            "transversion_weight": 1.0,
-            "equilibrium_frequencies": {
-                "A": 0.30,
-                "C": 0.20,
-                "G": 0.20,
-                "T": 0.30,
-            },
-        }),
+        json.dumps(
+            {
+                "transition_weight": 2.0,
+                "transversion_weight": 1.0,
+                "equilibrium_frequencies": {
+                    "A": 0.30,
+                    "C": 0.20,
+                    "G": 0.20,
+                    "T": 0.30,
+                },
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -355,16 +362,18 @@ def test_load_biology_settings_reads_exchangeability_rates(tmp_path):
     """
     biology_path = tmp_path / "biology.json"
     biology_path.write_text(
-        json.dumps({
-            "exchangeability_rates": {
-                "A_C": 1.5,
-                "A_G": 2.5,
-                "A_T": 1.25,
-                "C_G": 0.75,
-                "C_T": 3.0,
-                "G_T": 0.5,
-            },
-        }),
+        json.dumps(
+            {
+                "exchangeability_rates": {
+                    "A_C": 1.5,
+                    "A_G": 2.5,
+                    "A_T": 1.25,
+                    "C_G": 0.75,
+                    "C_T": 3.0,
+                    "G_T": 0.5,
+                },
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -444,13 +453,15 @@ def test_strict_engine_mutate_sequence_uses_shared_mutation_routine(monkeypatch)
         :return: Deterministic replacement nucleotide.
         """
         # Store the values passed by the engine so the assertion can verify delegation.
-        calls.append((
-            base,
-            transition_weight,
-            transversion_weight,
-            equilibrium_frequencies,
-            exchangeability_rates,
-        ))
+        calls.append(
+            (
+                base,
+                transition_weight,
+                transversion_weight,
+                equilibrium_frequencies,
+                exchangeability_rates,
+            )
+        )
         return "G"
 
     monkeypatch.setattr(strict_simulator, "mutate_base", fake_mutate_base)
@@ -466,15 +477,19 @@ def test_strict_engine_mutate_sequence_uses_shared_mutation_routine(monkeypatch)
     assert sequence == "GGGG"
     assert len(events) == 4
     expected_biology = BiologySettings(3.0, 1.0)
-    assert calls == [
-        (
-            "A",
-            3.0,
-            1.0,
-            expected_biology.equilibrium_frequencies,
-            expected_biology.exchangeability_rates,
-        )
-    ] * 4
+    assert (
+        calls
+        == [
+            (
+                "A",
+                3.0,
+                1.0,
+                expected_biology.equilibrium_frequencies,
+                expected_biology.exchangeability_rates,
+            )
+        ]
+        * 4
+    )
 
 
 def test_relaxed_engine_mutate_sequence_uses_shared_mutation_routine(monkeypatch):
@@ -515,14 +530,16 @@ def test_relaxed_engine_mutate_sequence_uses_shared_mutation_routine(monkeypatch
         :return: Deterministic replacement nucleotide.
         """
         # Candidate recording confirms relaxed-clock filtering is preserved.
-        calls.append((
-            base,
-            transition_weight,
-            transversion_weight,
-            tuple(candidates or ()),
-            equilibrium_frequencies,
-            exchangeability_rates,
-        ))
+        calls.append(
+            (
+                base,
+                transition_weight,
+                transversion_weight,
+                tuple(candidates or ()),
+                equilibrium_frequencies,
+                exchangeability_rates,
+            )
+        )
         return "G"
 
     monkeypatch.setattr(relaxed_simulator, "mutate_base", fake_mutate_base)
@@ -541,13 +558,17 @@ def test_relaxed_engine_mutate_sequence_uses_shared_mutation_routine(monkeypatch
     assert sequence == "GGGG"
     assert len(events) == 4
     expected_biology = BiologySettings(4.0, 1.0)
-    assert calls == [
-        (
-            "A",
-            4.0,
-            1.0,
-            ("G", "T"),
-            expected_biology.equilibrium_frequencies,
-            expected_biology.exchangeability_rates,
-        )
-    ] * 4
+    assert (
+        calls
+        == [
+            (
+                "A",
+                4.0,
+                1.0,
+                ("G", "T"),
+                expected_biology.equilibrium_frequencies,
+                expected_biology.exchangeability_rates,
+            )
+        ]
+        * 4
+    )

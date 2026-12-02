@@ -32,6 +32,7 @@ def format_fasta(sequences: dict[str, str], line_width: int = 80) -> str:
             sequence[index : index + line_width]
             for index in range(0, len(sequence), line_width)
         )
+
     return "\n".join(records) + "\n"
 
 

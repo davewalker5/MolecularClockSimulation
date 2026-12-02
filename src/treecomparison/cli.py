@@ -17,9 +17,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Render source and reconstructed Newick trees side by side.",
     )
-    parser.add_argument("-s", "--source", required=True, type=Path, help="Source Newick tree")
-    parser.add_argument("-r", "--reconstructed", required=True, type=Path, help="Reconstructed Newick tree")
-    parser.add_argument("-o", "--output", required=True, type=Path, help="Output PNG file")
+    parser.add_argument(
+        "-s", "--source", required=True, type=Path, help="Source Newick tree"
+    )
+    parser.add_argument(
+        "-r",
+        "--reconstructed",
+        required=True,
+        type=Path,
+        help="Reconstructed Newick tree",
+    )
+    parser.add_argument(
+        "-o", "--output", required=True, type=Path, help="Output PNG file"
+    )
     return parser
 
 

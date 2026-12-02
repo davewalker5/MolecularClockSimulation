@@ -2,34 +2,34 @@ import json
 
 import pytest
 
+from common import (
+    DARK_THEME,
+    DOWNLOAD_CALIBRATED_TREE_NEWICK,
+    DOWNLOAD_CALIBRATED_TREE_PNG,
+    DOWNLOAD_DISTANCE_MATRIX_CSV,
+    DOWNLOAD_DISTANCE_MATRIX_JSON,
+    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
+    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
+    DOWNLOAD_SIMULATION_METADATA,
+    DOWNLOAD_TERMINAL_SEQUENCES,
+    DOWNLOAD_TRUE_TREE_NEWICK,
+    DOWNLOAD_TRUE_TREE_PNG,
+    dark_theme_css,
+    default_download_stem,
+    download_unavailable_warning,
+)
 from molecular_clock_simulation import SimulationConfig, run_simulation, write_outputs
 from strictclock.cli import main as strict_main
 from strictclock.explorer import (
     count_mutations,
-    download_payload,
     download_filename,
+    download_payload,
     fasta_text,
     metadata_json,
     summarize_result,
     tree_png_bytes,
     tree_to_dot,
     validate_download_stem,
-)
-from common import (
-    DOWNLOAD_TERMINAL_SEQUENCES,
-    DOWNLOAD_TRUE_TREE_NEWICK,
-    DOWNLOAD_TRUE_TREE_PNG,
-    DOWNLOAD_SIMULATION_METADATA,
-    DOWNLOAD_DISTANCE_MATRIX_JSON,
-    DOWNLOAD_DISTANCE_MATRIX_CSV,
-    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
-    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
-    DOWNLOAD_CALIBRATED_TREE_NEWICK,
-    DOWNLOAD_CALIBRATED_TREE_PNG,
-    DARK_THEME,
-    dark_theme_css,
-    default_download_stem,
-    download_unavailable_warning,
 )
 
 
@@ -89,7 +89,9 @@ def test_random_topology_keeps_all_taxa_and_records_mutations():
     ]
     assert all(len(sequence) == 50 for sequence in result.terminal_sequences.values())
     assert any(
-        node.mutations_from_parent for node in result.root.walk() if node.parent_id is not None
+        node.mutations_from_parent
+        for node in result.root.walk()
+        if node.parent_id is not None
     )
 
 
@@ -218,7 +220,10 @@ def test_default_reconstructed_tree_stem_uses_distance_and_algorithm(selection):
     """
     matrix = {"distance_metric": "jc69"}
 
-    assert default_download_stem(selection, matrix, "upgma") == "reconstructed_tree_jc69_upgma"
+    assert (
+        default_download_stem(selection, matrix, "upgma")
+        == "reconstructed_tree_jc69_upgma"
+    )
     assert default_download_stem(selection) == "reconstructed_tree"
 
 
@@ -234,10 +239,13 @@ def test_distance_download_selection_warns_when_matrix_is_unavailable(selection)
     """
     # Availability is checked as soon as the selector changes, before payload creation.
     assert "calculate a distance matrix" in download_unavailable_warning(selection)
-    assert download_unavailable_warning(
-        selection,
-        distance_matrix={"distance_metric": "jc69"},
-    ) is None
+    assert (
+        download_unavailable_warning(
+            selection,
+            distance_matrix={"distance_metric": "jc69"},
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -301,7 +309,9 @@ def test_download_payload_matches_selected_format(selection, extension, mime):
         assert data
 
 
-@pytest.mark.parametrize("selection", [DOWNLOAD_DISTANCE_MATRIX_JSON, DOWNLOAD_DISTANCE_MATRIX_CSV])
+@pytest.mark.parametrize(
+    "selection", [DOWNLOAD_DISTANCE_MATRIX_JSON, DOWNLOAD_DISTANCE_MATRIX_CSV]
+)
 def test_distance_matrix_download_requires_calculated_matrix(selection):
     result = run_simulation(make_config(sequence_length=20, number_of_taxa=4))
 
@@ -452,7 +462,9 @@ def test_distance_matrix_csv_download_serializes_csv_payload():
     assert data == ",Species_A,Species_B\r\nSpecies_A,0.0,1.0\r\nSpecies_B,1.0,0.0\r\n"
 
 
-@pytest.mark.parametrize("value", ["", "   ", "folder/run", "folder\\run", "run.json", ".", ".."])
+@pytest.mark.parametrize(
+    "value", ["", "   ", "folder/run", "folder\\run", "run.json", ".", ".."]
+)
 def test_download_stem_validation_rejects_missing_paths_and_extensions(value):
     stem, error = validate_download_stem(value)
 

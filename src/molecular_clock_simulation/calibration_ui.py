@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from common import DARK_THEME
+from molecular_clock_simulation.reconstruction import calibrated_tree_to_dot
 from treecalibration.calibration import calibrate_tree, to_newick
 from treecomparison.comparison import parse_newick
-from molecular_clock_simulation.reconstruction import calibrated_tree_to_dot
-from common import DARK_THEME
 
 
 def calibration_state_keys(state_prefix: str) -> tuple[str, ...]:
@@ -55,6 +55,7 @@ def render_calibration_tab(
     st.subheader("Tree Calibration")
     with st.sidebar:
         st.header("Tree Calibration")
+
     if reconstructed_newick is None:
         # Calibration depends on branch lengths estimated during reconstruction.
         st.info("Complete tree reconstruction before calibrating the tree.")
@@ -68,6 +69,7 @@ def render_calibration_tab(
     except ValueError as error:
         st.warning(f"The reconstructed tree cannot be calibrated: {error}")
         return
+
     if len(taxa) < 2:
         st.warning("The reconstructed tree must contain at least two terminal taxa.")
         return
@@ -114,11 +116,15 @@ def render_calibration_tab(
                 st.session_state.pop(key, None)
         else:
             st.session_state.pop(f"{state_prefix}_calibration_error", None)
-            st.session_state[f"{state_prefix}_calibration_newick"] = to_newick(calibrated)
-            st.session_state[f"{state_prefix}_calibration_dot"] = calibrated_tree_to_dot(
-                calibrated,
-                graph_name=f"{state_prefix}_calibrated_tree",
-                colors=DARK_THEME,
+            st.session_state[f"{state_prefix}_calibration_newick"] = to_newick(
+                calibrated
+            )
+            st.session_state[f"{state_prefix}_calibration_dot"] = (
+                calibrated_tree_to_dot(
+                    calibrated,
+                    graph_name=f"{state_prefix}_calibrated_tree",
+                    colors=DARK_THEME,
+                )
             )
             st.session_state[f"{state_prefix}_calibration_metadata"] = metadata
 

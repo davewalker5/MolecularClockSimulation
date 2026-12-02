@@ -62,6 +62,7 @@ class BiologySettings:
         transition_transversion = data.get("transition_transversion", {})
         if transition_transversion is None:
             transition_transversion = {}
+
         if not isinstance(transition_transversion, Mapping):
             raise ValueError("biology.transition_transversion must be an object")
 
@@ -110,7 +111,9 @@ class BiologySettings:
         }
 
 
-def load_biology_settings(path: str | Path = DEFAULT_BIOLOGY_CONFIG_PATH) -> BiologySettings:
+def load_biology_settings(
+    path: str | Path = DEFAULT_BIOLOGY_CONFIG_PATH,
+) -> BiologySettings:
     """Load mutation weighting settings from a biology JSON file.
 
     :param path: Path to the biology JSON configuration file.
@@ -127,6 +130,7 @@ def load_biology_settings(path: str | Path = DEFAULT_BIOLOGY_CONFIG_PATH) -> Bio
     # The biology file must be an object so named weights can be read safely.
     if not isinstance(data, dict):
         raise ValueError("Biology configuration JSON must contain an object")
+
     return BiologySettings.from_dict(data)
 
 
@@ -211,7 +215,8 @@ def choose_mutation_target(
                 normalized_source,
                 candidate,
                 normalized_rates,
-            ) * normalized_frequencies[candidate],
+            )
+            * normalized_frequencies[candidate],
         )
         for candidate in possible_replacements
     ]
@@ -265,6 +270,7 @@ def derive_exchangeability_rates(
     # Legacy weights are relative probabilities, so zero or negative values are invalid.
     if transition_weight <= 0:
         raise ValueError("biology.transition_weight must be greater than zero")
+
     if transversion_weight <= 0:
         raise ValueError("biology.transversion_weight must be greater than zero")
 
@@ -294,6 +300,7 @@ def normalize_exchangeability_rates(rates: Mapping[str, Any]) -> dict[str, float
         normalized_key = normalize_exchangeability_pair_key(str(pair_key))
         if normalized_key in normalized:
             raise ValueError(f"Duplicate exchangeability pair key: {pair_key}")
+
         normalized[normalized_key] = float(rate)
 
     validate_exchangeability_rates(normalized)
@@ -309,12 +316,16 @@ def validate_exchangeability_rates(rates: Mapping[str, float]) -> None:
     # Exchangeability-aware mutation weighting requires one rate per reversible DNA pair.
     if set(rates) != set(EXCHANGEABILITY_PAIRS):
         expected = ", ".join(EXCHANGEABILITY_PAIRS)
-        raise ValueError(f"biology.exchangeability_rates must contain exactly: {expected}")
+        raise ValueError(
+            f"biology.exchangeability_rates must contain exactly: {expected}"
+        )
 
     for pair_key, rate in rates.items():
         # Rates are relative probabilities, so zero or negative values are invalid.
         if rate <= 0:
-            raise ValueError(f"biology.exchangeability_rates.{pair_key} must be greater than zero")
+            raise ValueError(
+                f"biology.exchangeability_rates.{pair_key} must be greater than zero"
+            )
 
 
 def normalize_exchangeability_pair_key(pair_key: str) -> str:
@@ -349,8 +360,12 @@ def normalize_candidate_bases(
     for candidate in candidates:
         # Invalid candidates are ignored to preserve previous engine filtering behavior.
         normalized_candidate = str(candidate).upper()
-        if normalized_candidate in DNA_BASES and normalized_candidate != normalized_source:
+        if (
+            normalized_candidate in DNA_BASES
+            and normalized_candidate != normalized_source
+        ):
             possible_replacements.append(normalized_candidate)
+
     return possible_replacements
 
 
@@ -364,10 +379,13 @@ def normalize_dna_base(base: str, label: str) -> str:
     normalized = str(base).upper()
     if normalized not in DNA_BASES:
         raise ValueError(f"Invalid {label} nucleotide: {base}")
+
     return normalized
 
 
-def normalize_equilibrium_frequencies(frequencies: Mapping[str, Any]) -> dict[str, float]:
+def normalize_equilibrium_frequencies(
+    frequencies: Mapping[str, Any],
+) -> dict[str, float]:
     """Normalize configured equilibrium frequencies to uppercase DNA base keys.
 
     :param frequencies: Mapping containing frequencies for A, C, G, and T.
@@ -378,8 +396,7 @@ def normalize_equilibrium_frequencies(frequencies: Mapping[str, Any]) -> dict[st
 
     # Uppercase keys allow JSON authors to use lower-case bases without changing behavior.
     normalized = {
-        str(base).upper(): float(frequency)
-        for base, frequency in frequencies.items()
+        str(base).upper(): float(frequency) for base, frequency in frequencies.items()
     }
     validate_equilibrium_frequencies(normalized)
     return normalized
@@ -394,12 +411,16 @@ def validate_equilibrium_frequencies(frequencies: Mapping[str, float]) -> None:
     # F81-style DNA equilibrium settings require exactly one frequency per DNA base.
     if set(frequencies) != set(DNA_BASES):
         expected = ", ".join(DNA_BASES)
-        raise ValueError(f"biology.equilibrium_frequencies must contain exactly: {expected}")
+        raise ValueError(
+            f"biology.equilibrium_frequencies must contain exactly: {expected}"
+        )
 
     for base, frequency in frequencies.items():
         # Positive values keep every base reachable during mutation generation.
         if frequency <= 0:
-            raise ValueError(f"biology.equilibrium_frequencies.{base} must be greater than zero")
+            raise ValueError(
+                f"biology.equilibrium_frequencies.{base} must be greater than zero"
+            )
 
     # Use a small tolerance so ordinary JSON decimal values are accepted safely.
     total_frequency = sum(frequencies.values())

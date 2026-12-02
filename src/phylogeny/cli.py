@@ -16,7 +16,13 @@ def build_parser() -> argparse.ArgumentParser:
     """
     # Only the matrix is required because method and metric determine the default output name.
     parser = argparse.ArgumentParser()
-    parser.add_argument("-i", "--input", required=True, type=Path, help="Path to a distance_matrix_<type>.json file")
+    parser.add_argument(
+        "-i",
+        "--input",
+        required=True,
+        type=Path,
+        help="Path to a distance_matrix_<type>.json file",
+    )
     parser.add_argument("-o", "--output", type=Path, help="Newick output path")
     parser.add_argument(
         "--method",

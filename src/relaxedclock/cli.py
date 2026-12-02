@@ -20,10 +20,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Simulate sequence evolution under a relaxed molecular clock.",
     )
-    parser.add_argument("-c", "--config", required=True, type=Path,
-                        help="Path to a relaxed molecular clock JSON configuration file")
-    parser.add_argument("-o", "--output-dir", type=Path, default=DEFAULT_OUTPUT_FOLDER,
-                        help="Directory where relaxed clock output files will be written")
+    parser.add_argument(
+        "-c",
+        "--config",
+        required=True,
+        type=Path,
+        help="Path to a relaxed molecular clock JSON configuration file",
+    )
+    parser.add_argument(
+        "-o",
+        "--output-dir",
+        type=Path,
+        default=DEFAULT_OUTPUT_FOLDER,
+        help="Directory where relaxed clock output files will be written",
+    )
     return parser
 
 
@@ -42,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         result = run_simulation(config)
     except (OSError, ValueError) as error:
         raise SystemExit(f"Error: {error}") from error
+
     _ = write_outputs(result, args.config, args.output_dir)
 
     return 0

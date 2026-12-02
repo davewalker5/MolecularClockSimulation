@@ -1,6 +1,10 @@
 import pytest
 
-from distancematrix.calculator import calculate_distance_matrix, hky85_distance, kimura_distance
+from distancematrix.calculator import (
+    calculate_distance_matrix,
+    hky85_distance,
+    kimura_distance,
+)
 from molecular_clock_simulation.distance_analysis import (
     correction_card_values,
     finite_or_none,
@@ -31,7 +35,9 @@ def test_pairwise_summary_uses_matrix_distance_for_selected_taxa():
     assert summary["differing_sites"] == 2
     assert summary["hamming_distance"] == 2
     assert summary["proportional_distance"] == 0.5
-    assert summary["estimated_distance"] == pytest.approx(kimura_distance("GAAA", "ACAA"))
+    assert summary["estimated_distance"] == pytest.approx(
+        kimura_distance("GAAA", "ACAA")
+    )
     assert summary["transitions"] == 1
     assert summary["transversions"] == 1
     assert summary["transition_transversion_ratio"] == 1.0
@@ -50,7 +56,9 @@ def test_pairwise_summary_includes_hky85_base_frequencies():
 
     summary = pairwise_summary(sequences, "Species_A", "Species_B", "hky85", matrix)
 
-    assert summary["estimated_distance"] == pytest.approx(hky85_distance("AAAACCCC", "GGAACCCC"))
+    assert summary["estimated_distance"] == pytest.approx(
+        hky85_distance("AAAACCCC", "GGAACCCC")
+    )
     assert summary["transitions"] == 2
     assert summary["transversions"] == 0
     assert summary["transition_transversion_ratio"] == float("inf")
@@ -67,11 +75,13 @@ def test_matrix_table_rows_formats_taxon_label_and_distances():
 
     :return: None.
     """
-    rows = matrix_table_rows({
-        "labels": ["Species_A", "Species_B"],
-        "matrix": [[0.0, 0.125], [0.125, float("inf")]],
-        "distance_metric": "jc69",
-    })
+    rows = matrix_table_rows(
+        {
+            "labels": ["Species_A", "Species_B"],
+            "matrix": [[0.0, 0.125], [0.125, float("inf")]],
+            "distance_metric": "jc69",
+        }
+    )
 
     assert rows == [
         {"Taxon": "Species_A", "Species_A": "0", "Species_B": "0.125"},
@@ -94,12 +104,14 @@ def test_correction_card_values_show_model_added_distance():
 
     :return: None.
     """
-    values = correction_card_values({
-        "model": "jc69",
-        "sequence_length": 100,
-        "proportional_distance": 0.25,
-        "estimated_distance": 0.304099,
-    })
+    values = correction_card_values(
+        {
+            "model": "jc69",
+            "sequence_length": 100,
+            "proportional_distance": 0.25,
+            "estimated_distance": 0.304099,
+        }
+    )
 
     assert values["observed_distance"] == 0.25
     assert values["corrected_distance"] == 0.304099
@@ -114,12 +126,14 @@ def test_correction_card_values_treat_hamming_as_uncorrected():
 
     :return: None.
     """
-    values = correction_card_values({
-        "model": "hamming",
-        "sequence_length": 20,
-        "proportional_distance": 0.25,
-        "estimated_distance": 5,
-    })
+    values = correction_card_values(
+        {
+            "model": "hamming",
+            "sequence_length": 20,
+            "proportional_distance": 0.25,
+            "estimated_distance": 5,
+        }
+    )
 
     assert values["observed_distance"] == 0.25
     assert values["corrected_distance"] == 0.25
@@ -134,12 +148,14 @@ def test_correction_card_values_handle_saturated_estimates():
 
     :return: None.
     """
-    values = correction_card_values({
-        "model": "jc69",
-        "sequence_length": 12,
-        "proportional_distance": 0.75,
-        "estimated_distance": float("inf"),
-    })
+    values = correction_card_values(
+        {
+            "model": "jc69",
+            "sequence_length": 12,
+            "proportional_distance": 0.75,
+            "estimated_distance": float("inf"),
+        }
+    )
 
     assert values["corrected_distance"] == float("inf")
     assert values["correction_amount"] == float("inf")

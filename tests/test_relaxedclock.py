@@ -2,8 +2,22 @@ import json
 
 import pytest
 
-from relaxedclock.cli import main
+from common import (
+    DARK_THEME,
+    DOWNLOAD_CALIBRATED_TREE_NEWICK,
+    DOWNLOAD_CALIBRATED_TREE_PNG,
+    DOWNLOAD_DISTANCE_MATRIX_CSV,
+    DOWNLOAD_DISTANCE_MATRIX_JSON,
+    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
+    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
+    DOWNLOAD_SIMULATION_METADATA,
+    DOWNLOAD_TERMINAL_SEQUENCES,
+    DOWNLOAD_TRUE_TREE_NEWICK,
+    DOWNLOAD_TRUE_TREE_PNG,
+    dark_theme_css,
+)
 from relaxedclock import RelaxedClockConfig, run_simulation, write_outputs
+from relaxedclock.cli import main
 from relaxedclock.explorer import (
     build_config,
     count_mutations,
@@ -18,20 +32,6 @@ from relaxedclock.explorer import (
     validate_download_stem,
 )
 
-from common import (
-    DOWNLOAD_TERMINAL_SEQUENCES,
-    DOWNLOAD_TRUE_TREE_NEWICK,
-    DOWNLOAD_TRUE_TREE_PNG,
-    DOWNLOAD_SIMULATION_METADATA,
-    DOWNLOAD_DISTANCE_MATRIX_JSON,
-    DOWNLOAD_DISTANCE_MATRIX_CSV,
-    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
-    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
-    DOWNLOAD_CALIBRATED_TREE_NEWICK,
-    DOWNLOAD_CALIBRATED_TREE_PNG,
-    DARK_THEME,
-    dark_theme_css
-)
 
 def make_config(**overrides):
     """Build a valid relaxed clock config with optional top-level overrides.
@@ -127,7 +127,15 @@ def test_metadata_includes_branch_rates_substitutions_and_summary():
 
     :return: None.
     """
-    result = run_simulation(make_config(sequence={"length": 20, "alphabet": ["A", "C", "G", "T"], "root_sequence": "A" * 20}))
+    result = run_simulation(
+        make_config(
+            sequence={
+                "length": 20,
+                "alphabet": ["A", "C", "G", "T"],
+                "root_sequence": "A" * 20,
+            }
+        )
+    )
     metadata = result.to_metadata()
     branch_node = next(node for node in metadata["nodes"] if node["parent"] is not None)
 
@@ -162,7 +170,9 @@ def test_write_outputs_honors_output_flags(tmp_path):
 
     assert set(written) == {"FASTA", "metadata"}
     assert written["FASTA"] == tmp_path / "relaxed_example" / "terminal_sequences.fasta"
-    assert written["metadata"] == tmp_path / "relaxed_example" / "simulation_metadata.json"
+    assert (
+        written["metadata"] == tmp_path / "relaxed_example" / "simulation_metadata.json"
+    )
     assert not (tmp_path / "relaxed_example" / "true_tree.newick").exists()
     assert json.loads(written["metadata"].read_text(encoding="utf-8"))["summary"]
 
@@ -393,7 +403,9 @@ def test_relaxed_calibrated_tree_download_payload(selection, extension):
         assert data == "(A:10,B:10);\n"
 
 
-@pytest.mark.parametrize("selection", [DOWNLOAD_DISTANCE_MATRIX_JSON, DOWNLOAD_DISTANCE_MATRIX_CSV])
+@pytest.mark.parametrize(
+    "selection", [DOWNLOAD_DISTANCE_MATRIX_JSON, DOWNLOAD_DISTANCE_MATRIX_CSV]
+)
 def test_relaxed_distance_matrix_download_requires_calculated_matrix(selection):
     """Confirm distance matrix export requires prior calculation.
 
@@ -466,7 +478,9 @@ def test_relaxed_reconstructed_downloads_export_newick_and_png():
     )
 
     assert (newick, newick_extension, newick_mime) == (
-        "(A:1,B:1);\n", "newick", "text/plain"
+        "(A:1,B:1);\n",
+        "newick",
+        "text/plain",
     )
     assert png.startswith(b"\x89PNG\r\n\x1a\n")
     assert (png_extension, png_mime) == ("png", "image/png")
@@ -613,10 +627,45 @@ def test_module_style_cli_accepts_config_option(tmp_path):
 @pytest.mark.parametrize(
     "bad_config,error",
     [
-        ({"tree": {"max_depth": 0, "branching_mode": "binary", "branch_duration": 1.0, "duration_jitter": 0.0}}, "tree.max_depth"),
-        ({"clock": {"model": "strict", "root_rate": 0.1, "rate_distribution": "lognormal", "rate_sigma": 0.1, "minimum_rate": 0.01, "maximum_rate": 1.0}}, "clock.model"),
-        ({"outputs": {"write_fasta": True, "write_newick": True, "write_metadata": True, "newick_branch_lengths": "height"}}, "outputs.newick_branch_lengths"),
-        ({"sequence": {"length": 4, "alphabet": ["A"], "root_sequence": None}}, "sequence.alphabet"),
+        (
+            {
+                "tree": {
+                    "max_depth": 0,
+                    "branching_mode": "binary",
+                    "branch_duration": 1.0,
+                    "duration_jitter": 0.0,
+                }
+            },
+            "tree.max_depth",
+        ),
+        (
+            {
+                "clock": {
+                    "model": "strict",
+                    "root_rate": 0.1,
+                    "rate_distribution": "lognormal",
+                    "rate_sigma": 0.1,
+                    "minimum_rate": 0.01,
+                    "maximum_rate": 1.0,
+                }
+            },
+            "clock.model",
+        ),
+        (
+            {
+                "outputs": {
+                    "write_fasta": True,
+                    "write_newick": True,
+                    "write_metadata": True,
+                    "newick_branch_lengths": "height",
+                }
+            },
+            "outputs.newick_branch_lengths",
+        ),
+        (
+            {"sequence": {"length": 4, "alphabet": ["A"], "root_sequence": None}},
+            "sequence.alphabet",
+        ),
     ],
 )
 def test_relaxed_config_validation(bad_config, error):

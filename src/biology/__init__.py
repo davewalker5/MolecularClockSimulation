@@ -1,7 +1,7 @@
 from biology.mutation import (
-    BiologySettings,
     DEFAULT_EQUILIBRIUM_FREQUENCIES,
     EXCHANGEABILITY_PAIRS,
+    BiologySettings,
     choose_mutation_target,
     derive_exchangeability_rates,
     get_exchangeability_rate,

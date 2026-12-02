@@ -114,14 +114,19 @@ def test_cli_accepts_required_short_arguments(tmp_path, capsys):
     source_path.write_text("(A:1,B:1);", encoding="utf-8")
     reconstructed_path.write_text("(A:1,B:1);", encoding="utf-8")
 
-    assert main([
-        "-s",
-        str(source_path),
-        "-r",
-        str(reconstructed_path),
-        "-o",
-        str(output_path),
-    ]) == 0
+    assert (
+        main(
+            [
+                "-s",
+                str(source_path),
+                "-r",
+                str(reconstructed_path),
+                "-o",
+                str(output_path),
+            ]
+        )
+        == 0
+    )
     assert output_path.exists()
 
 

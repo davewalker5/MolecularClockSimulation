@@ -8,48 +8,47 @@ import sys
 from dataclasses import dataclass
 from typing import Any
 
+from common import (
+    DARK_THEME,
+    DOWNLOAD_CALIBRATED_TREE_NEWICK,
+    DOWNLOAD_CALIBRATED_TREE_PNG,
+    DOWNLOAD_DISTANCE_MATRIX_CSV,
+    DOWNLOAD_DISTANCE_MATRIX_JSON,
+    DOWNLOAD_OPTIONS,
+    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
+    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
+    DOWNLOAD_SIMULATION_METADATA,
+    DOWNLOAD_TERMINAL_SEQUENCES,
+    DOWNLOAD_TRUE_TREE_NEWICK,
+    DOWNLOAD_TRUE_TREE_PNG,
+    dark_theme_css,
+    default_download_stem,
+    dot_escape,
+    download_filename,
+    format_fasta,
+    metadata_json,
+    render_dot_png,
+    validate_download_stem,
+)
+from molecular_clock_simulation.calibration_ui import (
+    clear_calibration_state,
+    render_calibration_tab,
+)
 from molecular_clock_simulation.distance_analysis import (
     distance_matrix_csv_text,
     render_distance_analysis_controls,
     render_distance_analysis_tab,
 )
 from molecular_clock_simulation.reconstruction import (
+    reconstruct_tree,
     reconstructed_tree_newick,
     reconstructed_tree_to_dot,
-    reconstruct_tree,
-)
-from molecular_clock_simulation.calibration_ui import (
-    clear_calibration_state,
-    render_calibration_tab,
 )
 from strictclock.simulator import (
     SimulationConfig,
     SimulationResult,
     TreeNode,
     run_simulation,
-)
-
-from common import (
-    DOWNLOAD_TERMINAL_SEQUENCES,
-    DOWNLOAD_TRUE_TREE_NEWICK,
-    DOWNLOAD_TRUE_TREE_PNG,
-    DOWNLOAD_SIMULATION_METADATA,
-    DOWNLOAD_DISTANCE_MATRIX_JSON,
-    DOWNLOAD_DISTANCE_MATRIX_CSV,
-    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
-    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
-    DOWNLOAD_CALIBRATED_TREE_NEWICK,
-    DOWNLOAD_CALIBRATED_TREE_PNG,
-    DOWNLOAD_OPTIONS,
-    DARK_THEME,
-    dark_theme_css,
-    default_download_stem,
-    download_filename,
-    dot_escape,
-    format_fasta,
-    metadata_json,
-    render_dot_png,
-    validate_download_stem,
 )
 
 
@@ -138,15 +137,15 @@ def tree_to_dot(root: TreeNode) -> str:
     colors = DARK_THEME
     lines = [
         "digraph strict_clock_tree {",
-        f"  graph [rankdir=LR, bgcolor=\"{colors['page_bg']}\", margin=0.08];",
-        "  node [shape=box, style=\"rounded,filled\", "
-        f"fillcolor=\"{colors['surface_elevated']}\", "
-        f"color=\"{colors['border_strong']}\", "
-        f"fontcolor=\"{colors['text']}\", "
-        "fontname=\"Helvetica\", fontsize=11];",
-        f"  edge [color=\"{colors['text_subtle']}\", "
-        f"fontcolor=\"{colors['text_muted_strong']}\", "
-        "fontname=\"Helvetica\", fontsize=10];",
+        f'  graph [rankdir=LR, bgcolor="{colors["page_bg"]}", margin=0.08];',
+        '  node [shape=box, style="rounded,filled", '
+        f'fillcolor="{colors["surface_elevated"]}", '
+        f'color="{colors["border_strong"]}", '
+        f'fontcolor="{colors["text"]}", '
+        'fontname="Helvetica", fontsize=11];',
+        f'  edge [color="{colors["text_subtle"]}", '
+        f'fontcolor="{colors["text_muted_strong"]}", '
+        'fontname="Helvetica", fontsize=10];',
     ]
     for node in root.walk():
         label = node_label(node)
@@ -158,6 +157,7 @@ def tree_to_dot(root: TreeNode) -> str:
                 f'  "{dot_escape(node.id)}" -> "{dot_escape(child.id)}" '
                 f'[label="{dot_escape(edge_label)}"];'
             )
+
     lines.append("}")
     return "\n".join(lines)
 
@@ -214,38 +214,56 @@ def download_payload(
     # Centralize option handling so the UI and tests share one source of truth.
     if selection == DOWNLOAD_TERMINAL_SEQUENCES:
         return fasta, "fasta", "text/plain"
+
     if selection == DOWNLOAD_TRUE_TREE_NEWICK:
         return result.newick + "\n", "newick", "text/plain"
+
     if selection == DOWNLOAD_SIMULATION_METADATA:
         return metadata, "json", "application/json"
+
     if selection == DOWNLOAD_TRUE_TREE_PNG:
         return tree_png_bytes(tree_dot), "png", "image/png"
+
     if selection == DOWNLOAD_DISTANCE_MATRIX_JSON:
         if distance_matrix is None:
-            raise ValueError("You must calculate a distance matrix before downloading it.")
+            raise ValueError(
+                "You must calculate a distance matrix before downloading it."
+            )
+
         return json.dumps(distance_matrix, indent=2) + "\n", "json", "application/json"
+
     if selection == DOWNLOAD_DISTANCE_MATRIX_CSV:
         if distance_matrix is None:
-            raise ValueError("You must calculate a distance matrix before downloading it.")
+            raise ValueError(
+                "You must calculate a distance matrix before downloading it."
+            )
+
         return distance_matrix_csv_text(distance_matrix), "csv", "text/csv"
+
     if selection == DOWNLOAD_RECONSTRUCTED_TREE_NEWICK:
         if reconstructed_newick is None:
             raise ValueError("You must reconstruct a tree before downloading it.")
         # Add a trailing newline so the downloaded Newick is a complete text file.
         return reconstructed_newick.rstrip("\n") + "\n", "newick", "text/plain"
+
     if selection == DOWNLOAD_RECONSTRUCTED_TREE_PNG:
         if reconstructed_dot is None:
             raise ValueError("You must reconstruct a tree before downloading it.")
         # Render the same DOT source displayed in the reconstruction results tab.
         return tree_png_bytes(reconstructed_dot), "png", "image/png"
+
     if selection == DOWNLOAD_CALIBRATED_TREE_NEWICK:
         if calibrated_newick is None:
             raise ValueError("You must calibrate a tree before downloading it.")
+
         return calibrated_newick.rstrip("\n") + "\n", "newick", "text/plain"
+
     if selection == DOWNLOAD_CALIBRATED_TREE_PNG:
         if calibrated_dot is None:
             raise ValueError("You must calibrate a tree before downloading it.")
+
         return tree_png_bytes(calibrated_dot), "png", "image/png"
+
     raise ValueError(f"Unknown download selection: {selection}")
 
 
@@ -282,7 +300,13 @@ def render_app() -> None:
 
     stage = st.segmented_control(
         "Workflow",
-        options=("Simulation", "Distance Matrix", "Reconstruction", "Calibration", "Downloads"),
+        options=(
+            "Simulation",
+            "Distance Matrix",
+            "Reconstruction",
+            "Calibration",
+            "Downloads",
+        ),
         default="Simulation",
         key="strict_workflow_stage",
         label_visibility="collapsed",
@@ -349,6 +373,7 @@ def render_app() -> None:
                 "strict_reconstruction_algorithm",
             ):
                 st.session_state.pop(key, None)
+
             clear_calibration_state(st.session_state, "strict")
 
     result: SimulationResult = st.session_state.result
@@ -377,6 +402,7 @@ def render_app() -> None:
                 result.terminal_sequences,
                 state_key_prefix="strict",
             )
+
         st.subheader("Distance Analysis")
         render_distance_analysis_tab(
             result.terminal_sequences,
@@ -408,10 +434,12 @@ def render_app() -> None:
                     st.session_state.pop("strict_reconstruction_algorithm", None)
                 else:
                     st.session_state.pop("strict_reconstruction_error", None)
-                    st.session_state["strict_reconstruction_dot"] = reconstructed_tree_to_dot(
-                        reconstructed,
-                        graph_name="strict_reconstructed_tree",
-                        colors=DARK_THEME,
+                    st.session_state["strict_reconstruction_dot"] = (
+                        reconstructed_tree_to_dot(
+                            reconstructed,
+                            graph_name="strict_reconstructed_tree",
+                            colors=DARK_THEME,
+                        )
                     )
                     st.session_state["strict_reconstruction_newick"] = (
                         reconstructed_tree_newick(reconstructed)
@@ -425,9 +453,13 @@ def render_app() -> None:
         if st.session_state.get("strict_reconstruction_error"):
             st.warning(st.session_state["strict_reconstruction_error"])
         elif st.session_state.get("strict_reconstruction_dot"):
-            st.graphviz_chart(st.session_state["strict_reconstruction_dot"], width="stretch")
+            st.graphviz_chart(
+                st.session_state["strict_reconstruction_dot"], width="stretch"
+            )
             with st.expander("Reconstructed Newick"):
-                st.code(st.session_state["strict_reconstruction_newick"], language="text")
+                st.code(
+                    st.session_state["strict_reconstruction_newick"], language="text"
+                )
         else:
             st.info("Calculate a distance matrix, then reconstruct a tree.")
 
@@ -463,7 +495,9 @@ def render_app() -> None:
                 metadata=metadata,
                 tree_dot=tree_dot,
                 distance_matrix=st.session_state.get("strict_distance_matrix"),
-                reconstructed_newick=st.session_state.get("strict_reconstruction_newick"),
+                reconstructed_newick=st.session_state.get(
+                    "strict_reconstruction_newick"
+                ),
                 reconstructed_dot=st.session_state.get("strict_reconstruction_dot"),
                 calibrated_newick=st.session_state.get("strict_calibration_newick"),
                 calibrated_dot=st.session_state.get("strict_calibration_dot"),
@@ -471,11 +505,16 @@ def render_app() -> None:
         except (ValueError, RuntimeError, subprocess.CalledProcessError) as error:
             st.warning(str(error))
             st.download_button(
-                "Download", data="", file_name="unavailable", disabled=True, width="stretch"
+                "Download",
+                data="",
+                file_name="unavailable",
+                disabled=True,
+                width="stretch",
             )
         else:
             if stem_error:
                 st.warning(stem_error)
+
             st.download_button(
                 "Download",
                 data=data,

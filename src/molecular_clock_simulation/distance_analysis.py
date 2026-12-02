@@ -26,8 +26,7 @@ DISTANCE_MODEL_OPTIONS = {
 }
 
 MODEL_LABELS = {
-    model_key: model_label
-    for model_label, model_key in DISTANCE_MODEL_OPTIONS.items()
+    model_key: model_label for model_label, model_key in DISTANCE_MODEL_OPTIONS.items()
 }
 
 MODEL_EXPLANATIONS = {
@@ -108,6 +107,7 @@ def render_distance_analysis_tab(
             index=0,
             key=f"{state_key_prefix}_taxon_a",
         )
+
     with second_column:
         taxon_b = st.selectbox(
             "Taxon B",
@@ -241,20 +241,28 @@ def pairwise_summary(
 
     if distance_type in {"k80", "hky85"}:
         # K80 and HKY85 expose transition/transversion counts as their key observation.
-        counter = count_hky85_substitutions if distance_type == "hky85" else count_k80_substitutions
+        counter = (
+            count_hky85_substitutions
+            if distance_type == "hky85"
+            else count_k80_substitutions
+        )
         transitions, transversions = counter(first, second)
-        summary.update({
-            "transitions": transitions,
-            "transversions": transversions,
-            "transition_transversion_ratio": transition_transversion_ratio(
-                transitions,
-                transversions,
-            ),
-        })
+        summary.update(
+            {
+                "transitions": transitions,
+                "transversions": transversions,
+                "transition_transversion_ratio": transition_transversion_ratio(
+                    transitions,
+                    transversions,
+                ),
+            }
+        )
 
     if distance_type in {"f81", "hky85"}:
         # F81 and HKY85 estimate base composition from the selected pair.
-        summary["nucleotide_frequencies"] = calculate_nucleotide_frequencies(first, second)
+        summary["nucleotide_frequencies"] = calculate_nucleotide_frequencies(
+            first, second
+        )
 
     return summary
 
@@ -269,6 +277,7 @@ def transition_transversion_ratio(transitions: int, transversions: int) -> float
     # A transition-only comparison has an undefined finite ratio, represented as infinity.
     if transversions == 0:
         return float("inf") if transitions else 0.0
+
     return transitions / transversions
 
 
@@ -284,8 +293,12 @@ def render_pairwise_summary(summary: dict[str, Any]) -> None:
     metric_columns[0].metric("Sequence length", summary["sequence_length"])
     metric_columns[1].metric("Differing sites", summary["differing_sites"])
     metric_columns[2].metric("Hamming distance", summary["hamming_distance"])
-    metric_columns[3].metric("p-distance", format_distance(summary["proportional_distance"]))
-    metric_columns[4].metric("Model distance", format_distance(summary["estimated_distance"]))
+    metric_columns[3].metric(
+        "p-distance", format_distance(summary["proportional_distance"])
+    )
+    metric_columns[4].metric(
+        "Model distance", format_distance(summary["estimated_distance"])
+    )
 
     if summary["model"] in {"k80", "hky85"}:
         substitution_columns = st.columns(3)
@@ -315,7 +328,9 @@ def correction_card_values(summary: dict[str, Any]) -> dict[str, int | float | s
     observed_distance = summary["proportional_distance"]
 
     # Hamming is a count, so p-distance is the comparable per-site value for this card.
-    corrected_distance = observed_distance if model == "hamming" else summary["estimated_distance"]
+    corrected_distance = (
+        observed_distance if model == "hamming" else summary["estimated_distance"]
+    )
     correction_amount = (
         float("inf")
         if is_infinite_distance(corrected_distance)
@@ -333,14 +348,18 @@ def correction_card_values(summary: dict[str, Any]) -> dict[str, int | float | s
     )
 
     if model in NO_CORRECTION_MODELS:
-        interpretation = "No model correction is applied; observed differences are shown directly."
+        interpretation = (
+            "No model correction is applied; observed differences are shown directly."
+        )
     elif is_infinite_distance(corrected_distance):
         interpretation = (
             "The selected model treats this comparison as saturated, so a finite "
             "corrected distance cannot be estimated."
         )
     elif correction_amount == 0:
-        interpretation = "The correction is zero because no hidden substitutions are inferred."
+        interpretation = (
+            "The correction is zero because no hidden substitutions are inferred."
+        )
     else:
         interpretation = (
             "The corrected estimate is larger than the observed p-distance because "
@@ -400,14 +419,8 @@ def build_distance_heatmap(matrix_payload: dict[str, Any], *, title: str) -> Any
 
     labels = matrix_payload["labels"]
     matrix = matrix_payload["matrix"]
-    text_matrix = [
-        [format_distance(value) for value in row]
-        for row in matrix
-    ]
-    z_matrix = [
-        [finite_or_none(value) for value in row]
-        for row in matrix
-    ]
+    text_matrix = [[format_distance(value) for value in row] for row in matrix]
+    z_matrix = [[finite_or_none(value) for value in row] for row in matrix]
 
     # Plotly scales the colour range from the finite z values in the current matrix.
     figure = go.Figure(
@@ -441,11 +454,14 @@ def matrix_table_rows(matrix_payload: dict[str, Any]) -> list[dict[str, str]]:
     for label, values in zip(labels, matrix_payload["matrix"], strict=True):
         # Include a Taxon column so the row label remains visible in Streamlit's dataframe.
         row = {"Taxon": label}
-        row.update({
-            column_label: format_distance(value)
-            for column_label, value in zip(labels, values, strict=True)
-        })
+        row.update(
+            {
+                column_label: format_distance(value)
+                for column_label, value in zip(labels, values, strict=True)
+            }
+        )
         rows.append(row)
+
     return rows
 
 
@@ -468,8 +484,10 @@ def format_distance(value: int | float) -> str:
     # Saturated model estimates are represented internally as infinity.
     if isinstance(value, float) and math.isinf(value):
         return "infinity"
+
     if isinstance(value, int):
         return str(value)
+
     return f"{value:.6g}"
 
 
@@ -482,8 +500,10 @@ def format_signed_percentage(value: int | float) -> str:
     # Infinite corrections are possible when the selected model reports saturation.
     if is_infinite_distance(value):
         return "+infinity"
+
     if value == 0:
         return "0%"
+
     return f"{value:+.6g}%"
 
 
@@ -506,4 +526,5 @@ def finite_or_none(value: int | float) -> int | float | None:
     # Plotly cannot colour an infinite value, but hover text still shows the exact estimate.
     if is_infinite_distance(value):
         return None
+
     return value

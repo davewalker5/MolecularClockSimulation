@@ -3,9 +3,9 @@ import json
 import pytest
 
 from molecular_clock_simulation.reconstruction import (
+    reconstruct_tree,
     reconstructed_tree_newick,
     reconstructed_tree_to_dot,
-    reconstruct_tree,
 )
 from phylogeny.cli import main
 from phylogeny.neighbor_joining import (
@@ -18,7 +18,6 @@ from phylogeny.neighbor_joining import (
     updated_distance_map,
 )
 from phylogeny.upgma import Cluster, to_newick
-
 
 PUBLISHED_LABELS = ["A", "B", "C", "D", "E"]
 PUBLISHED_MATRIX = [
@@ -36,8 +35,7 @@ def published_clusters() -> list[Cluster]:
     :return: Deterministically ordered leaf clusters.
     """
     return [
-        Cluster(name=label, members=(label,), height=0.0)
-        for label in PUBLISHED_LABELS
+        Cluster(name=label, members=(label,), height=0.0) for label in PUBLISHED_LABELS
     ]
 
 
@@ -111,7 +109,9 @@ def test_neighbor_joining_distance_update_does_not_weight_cluster_size():
     distances = published_distances()
     merged = Cluster(name="A+B", members=("A", "B"), height=0.0)
 
-    updated = updated_distance_map(clusters[0], clusters[1], merged, clusters, distances)
+    updated = updated_distance_map(
+        clusters[0], clusters[1], merged, clusters, distances
+    )
 
     assert updated[("A+B", "C")] == pytest.approx(7.0)
     assert updated[("A+B", "D")] == pytest.approx(7.0)
@@ -197,11 +197,16 @@ def test_neighbor_joining_uses_deterministic_tie_breaking():
     )
 
     assert to_newick(root) == "(A:1.000000,B:1.000000,C:1.000000);"
-    assert to_newick(root) == to_newick(neighbor_joining(["C", "B", "A"], [
-        [0, 2, 2],
-        [2, 0, 2],
-        [2, 2, 0],
-    ]))
+    assert to_newick(root) == to_newick(
+        neighbor_joining(
+            ["C", "B", "A"],
+            [
+                [0, 2, 2],
+                [2, 0, 2],
+                [2, 2, 0],
+            ],
+        )
+    )
 
 
 @pytest.mark.parametrize(
@@ -252,11 +257,13 @@ def test_cli_writes_neighbor_joining_output_and_default_name(tmp_path):
     input_path = tmp_path / "distance_matrix_hamming.json"
     expected_output = tmp_path / "nj_hamming.newick"
     input_path.write_text(
-        json.dumps({
-            "labels": ["A", "B"],
-            "matrix": [[0, 2], [2, 0]],
-            "distance_metric": "hamming",
-        }),
+        json.dumps(
+            {
+                "labels": ["A", "B"],
+                "matrix": [[0, 2], [2, 0]],
+                "distance_metric": "hamming",
+            }
+        ),
         encoding="utf-8",
     )
 
