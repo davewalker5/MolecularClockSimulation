@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
 import json
 import math
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -20,9 +20,11 @@ def _leaf_names(node: NewickNode) -> set[str]:
     # A leaf contributes its own label; internal nodes combine their child sets.
     if node.is_leaf:
         return {node.name} if node.name is not None else set()
+
     names: set[str] = set()
     for child in node.children:
         names.update(_leaf_names(child))
+
     return names
 
 
@@ -37,10 +39,13 @@ def _find_mrca(node: NewickNode, taxa: set[str]) -> NewickNode:
     for child in node.children:
         if taxa.issubset(_leaf_names(child)):
             return _find_mrca(child, taxa)
+
     return node
 
 
-def _distance_to_taxon(node: NewickNode, taxon: str, distance: float = 0.0) -> float | None:
+def _distance_to_taxon(
+    node: NewickNode, taxon: str, distance: float = 0.0
+) -> float | None:
     """Measure the branch-length path from a node to one descendant taxon.
 
     :param node: Current node in the recursive search.
@@ -50,11 +55,13 @@ def _distance_to_taxon(node: NewickNode, taxon: str, distance: float = 0.0) -> f
     """
     if node.is_leaf:
         return distance if node.name == taxon else None
+
     for child in node.children:
         # Every non-root branch was validated before this traversal.
         result = _distance_to_taxon(child, taxon, distance + child.branch_length)  # type: ignore[operator]
         if result is not None:
             return result
+
     return None
 
 
@@ -69,6 +76,7 @@ def _validate_tree(root: NewickNode) -> dict[str, NewickNode]:
         if node is not root:
             if node.branch_length is None:
                 raise ValueError("Every non-root branch must have a branch length")
+
             if not math.isfinite(node.branch_length):
                 raise ValueError("Branch lengths must be finite")
             # Neighbor Joining can produce small negative branches when the
@@ -78,9 +86,12 @@ def _validate_tree(root: NewickNode) -> dict[str, NewickNode]:
         if node.is_leaf:
             if node.name is None:
                 raise ValueError("Every leaf must have a taxon label")
+
             if node.name in leaves:
                 raise ValueError(f"Taxon label is not unique in the tree: {node.name}")
+
             leaves[node.name] = node
+
     return leaves
 
 
@@ -98,10 +109,15 @@ def calibrate_tree(
     """
     if len(calibration_taxa) < 2:
         raise ValueError("Calibration must specify at least two taxa")
+
     if len(set(calibration_taxa)) != len(calibration_taxa):
         raise ValueError("Calibration taxa must be unique")
-    if isinstance(calibration_age_mya, bool) or not isinstance(calibration_age_mya, (int, float)):
+
+    if isinstance(calibration_age_mya, bool) or not isinstance(
+        calibration_age_mya, (int, float)
+    ):
         raise ValueError("Calibration age must be a number")
+
     if not math.isfinite(calibration_age_mya) or calibration_age_mya <= 0:
         raise ValueError("Calibration age must be finite and greater than zero")
 
@@ -116,9 +132,15 @@ def calibrate_tree(
     distances = [_distance_to_taxon(mrca, taxon) for taxon in calibration_taxa]
     if any(distance is None for distance in distances):
         raise ValueError("No unique MRCA could be found for the calibration taxa")
-    reconstructed_depth = sum(distance for distance in distances if distance is not None) / len(distances)
+
+    reconstructed_depth = sum(
+        distance for distance in distances if distance is not None
+    ) / len(distances)
     if reconstructed_depth <= 0:
-        raise ValueError("Calibration node reconstructed depth must be greater than zero")
+        raise ValueError(
+            "Calibration node reconstructed depth must be greater than zero"
+        )
+
     scale_factor = float(calibration_age_mya) / reconstructed_depth
 
     # Copy first so callers can retain and compare the uncalibrated tree.
@@ -126,6 +148,7 @@ def calibrate_tree(
     for node in calibrated.walk():
         if node.branch_length is not None:
             node.branch_length *= scale_factor
+
     metadata = {
         "calibration_taxa": list(calibration_taxa),
         "calibration_age_mya": float(calibration_age_mya),
@@ -143,8 +166,12 @@ def _format_label(label: str) -> str:
     :return: Unquoted or apostrophe-quoted Newick label.
     """
     # Quote labels containing Newick delimiters or whitespace and double apostrophes.
-    if any(character in "(),:;" or character.isspace() or character == "'" for character in label):
+    if any(
+        character in "(),:;" or character.isspace() or character == "'"
+        for character in label
+    ):
         return "'" + label.replace("'", "''") + "'"
+
     return label
 
 
@@ -154,6 +181,7 @@ def to_newick(node: NewickNode) -> str:
     :param node: Root node to serialize.
     :return: Newick text with compact numeric branch lengths.
     """
+
     def serialize(current: NewickNode) -> str:
         """Serialize one node and its descendants.
 
@@ -161,9 +189,17 @@ def to_newick(node: NewickNode) -> str:
         :return: Newick fragment for the subtree.
         """
         # Children precede the optional internal label in Newick grammar.
-        prefix = "(" + ",".join(serialize(child) for child in current.children) + ")" if current.children else ""
+        prefix = (
+            "(" + ",".join(serialize(child) for child in current.children) + ")"
+            if current.children
+            else ""
+        )
         label = _format_label(current.name) if current.name is not None else ""
-        length = f":{current.branch_length:.12g}" if current.branch_length is not None else ""
+        length = (
+            f":{current.branch_length:.12g}"
+            if current.branch_length is not None
+            else ""
+        )
         return prefix + label + length
 
     return serialize(node) + ";\n"
@@ -180,13 +216,19 @@ def load_calibration(path: str | Path) -> tuple[list[str], float]:
         data = json.loads(calibration_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"Invalid calibration JSON: {error}") from error
+
     if not isinstance(data, dict) or not isinstance(data.get("node"), dict):
         raise ValueError("Calibration JSON must contain a 'node' object")
+
     taxa = data["node"].get("taxa")
-    if not isinstance(taxa, list) or any(not isinstance(taxon, str) or not taxon for taxon in taxa):
+    if not isinstance(taxa, list) or any(
+        not isinstance(taxon, str) or not taxon for taxon in taxa
+    ):
         raise ValueError("Calibration 'node.taxa' must be a list of non-empty strings")
+
     if "age_mya" not in data:
         raise ValueError("Calibration JSON must contain 'age_mya'")
+
     return taxa, data["age_mya"]
 
 

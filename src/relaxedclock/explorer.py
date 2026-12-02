@@ -10,19 +10,41 @@ import sys
 from dataclasses import dataclass
 from typing import Any
 
+from common import (
+    DARK_THEME,
+    DOWNLOAD_CALIBRATED_TREE_NEWICK,
+    DOWNLOAD_CALIBRATED_TREE_PNG,
+    DOWNLOAD_DISTANCE_MATRIX_CSV,
+    DOWNLOAD_DISTANCE_MATRIX_JSON,
+    DOWNLOAD_OPTIONS,
+    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
+    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
+    DOWNLOAD_SIMULATION_METADATA,
+    DOWNLOAD_TERMINAL_SEQUENCES,
+    DOWNLOAD_TRUE_TREE_NEWICK,
+    DOWNLOAD_TRUE_TREE_PNG,
+    dark_theme_css,
+    default_download_stem,
+    dot_escape,
+    download_filename,
+    format_fasta,
+    metadata_json,
+    render_dot_png,
+    validate_download_stem,
+)
+from molecular_clock_simulation.calibration_ui import (
+    clear_calibration_state,
+    render_calibration_tab,
+)
 from molecular_clock_simulation.distance_analysis import (
     distance_matrix_csv_text,
     render_distance_analysis_controls,
     render_distance_analysis_tab,
 )
 from molecular_clock_simulation.reconstruction import (
+    reconstruct_tree,
     reconstructed_tree_newick,
     reconstructed_tree_to_dot,
-    reconstruct_tree,
-)
-from molecular_clock_simulation.calibration_ui import (
-    clear_calibration_state,
-    render_calibration_tab,
 )
 from relaxedclock.simulator import (
     RelaxedClockConfig,
@@ -30,29 +52,6 @@ from relaxedclock.simulator import (
     RelaxedTreeNode,
     run_simulation,
     summary_statistics,
-)
-
-from common import (
-    DOWNLOAD_TERMINAL_SEQUENCES,
-    DOWNLOAD_TRUE_TREE_NEWICK,
-    DOWNLOAD_TRUE_TREE_PNG,
-    DOWNLOAD_SIMULATION_METADATA,
-    DOWNLOAD_DISTANCE_MATRIX_JSON,
-    DOWNLOAD_DISTANCE_MATRIX_CSV,
-    DOWNLOAD_RECONSTRUCTED_TREE_NEWICK,
-    DOWNLOAD_RECONSTRUCTED_TREE_PNG,
-    DOWNLOAD_CALIBRATED_TREE_NEWICK,
-    DOWNLOAD_CALIBRATED_TREE_PNG,
-    DOWNLOAD_OPTIONS,
-    DARK_THEME,
-    dark_theme_css,
-    default_download_stem,
-    download_filename,
-    dot_escape,
-    format_fasta,
-    metadata_json,
-    render_dot_png,
-    validate_download_stem,
 )
 
 BRANCH_LENGTH_LABELS = {
@@ -206,15 +205,15 @@ def tree_to_dot(root: RelaxedTreeNode, branch_lengths: str = "genetic_change") -
     colors = DARK_THEME
     lines = [
         "digraph relaxed_clock_tree {",
-        f"  graph [rankdir=LR, bgcolor=\"{colors['page_bg']}\", margin=0.08];",
-        "  node [shape=box, style=\"rounded,filled\", "
-        f"fillcolor=\"{colors['surface_elevated']}\", "
-        f"color=\"{colors['border_strong']}\", "
-        f"fontcolor=\"{colors['text']}\", "
-        "fontname=\"Helvetica\", fontsize=11];",
-        f"  edge [color=\"{colors['text_subtle']}\", "
-        f"fontcolor=\"{colors['text_muted_strong']}\", "
-        "fontname=\"Helvetica\", fontsize=10];",
+        f'  graph [rankdir=LR, bgcolor="{colors["page_bg"]}", margin=0.08];',
+        '  node [shape=box, style="rounded,filled", '
+        f'fillcolor="{colors["surface_elevated"]}", '
+        f'color="{colors["border_strong"]}", '
+        f'fontcolor="{colors["text"]}", '
+        'fontname="Helvetica", fontsize=11];',
+        f'  edge [color="{colors["text_subtle"]}", '
+        f'fontcolor="{colors["text_muted_strong"]}", '
+        'fontname="Helvetica", fontsize=10];',
     ]
     for node in root.walk():
         label = node_label(node)
@@ -225,6 +224,7 @@ def tree_to_dot(root: RelaxedTreeNode, branch_lengths: str = "genetic_change") -
                 f'  "{dot_escape(node.id)}" -> "{dot_escape(child.id)}" '
                 f'[label="{dot_escape(edge_label)}"];'
             )
+
     lines.append("}")
     return "\n".join(lines)
 
@@ -243,14 +243,14 @@ def tree_to_svg(root: RelaxedTreeNode, branch_lengths: str = "genetic_change") -
         'xmlns="http://www.w3.org/2000/svg" role="img" '
         f'aria-label="Relaxed molecular clock tree scaled by {html.escape(branch_lengths)}">',
         f'<rect width="100%" height="100%" fill="{colors["page_bg"]}" />',
-        '<style>'
-        '.relaxed-clock-tree .branch{fill:none;stroke:#94a3b8;stroke-width:2.2;stroke-linecap:round;}'
-        '.relaxed-clock-tree .node{fill:#e5e7eb;stroke:#0b1220;stroke-width:1.5;}'
-        '.relaxed-clock-tree .leaf{fill:#0b1220;stroke:#e5e7eb;stroke-width:1.8;}'
-        '.relaxed-clock-tree .leaf-label{fill:#e5e7eb;font:14px Helvetica,Arial,sans-serif;}'
-        '.relaxed-clock-tree .node-label{fill:#94a3b8;font:10px Helvetica,Arial,sans-serif;}'
-        '.relaxed-clock-tree .branch-label{fill:#cbd5e1;font:10px Helvetica,Arial,sans-serif;}'
-        '</style>',
+        "<style>"
+        ".relaxed-clock-tree .branch{fill:none;stroke:#94a3b8;stroke-width:2.2;stroke-linecap:round;}"
+        ".relaxed-clock-tree .node{fill:#e5e7eb;stroke:#0b1220;stroke-width:1.5;}"
+        ".relaxed-clock-tree .leaf{fill:#0b1220;stroke:#e5e7eb;stroke-width:1.8;}"
+        ".relaxed-clock-tree .leaf-label{fill:#e5e7eb;font:14px Helvetica,Arial,sans-serif;}"
+        ".relaxed-clock-tree .node-label{fill:#94a3b8;font:10px Helvetica,Arial,sans-serif;}"
+        ".relaxed-clock-tree .branch-label{fill:#cbd5e1;font:10px Helvetica,Arial,sans-serif;}"
+        "</style>",
     ]
 
     for node in root.walk():
@@ -267,7 +267,7 @@ def tree_to_svg(root: RelaxedTreeNode, branch_lengths: str = "genetic_change") -
             )
             lines.append(
                 f'<text class="branch-label" x="{label_x:.2f}" y="{label_y:.2f}">'
-                f'{html.escape(compact_branch_label(child, branch_lengths))}</text>'
+                f"{html.escape(compact_branch_label(child, branch_lengths))}</text>"
             )
 
     for node in root.walk():
@@ -278,13 +278,13 @@ def tree_to_svg(root: RelaxedTreeNode, branch_lengths: str = "genetic_change") -
             lines.append(f'<circle class="leaf" cx="{x:.2f}" cy="{y:.2f}" r="5" />')
             lines.append(
                 f'<text class="leaf-label" x="{x + 12:.2f}" y="{y + 5:.2f}">'
-                f'{html.escape(label)}</text>'
+                f"{html.escape(label)}</text>"
             )
         else:
             lines.append(f'<circle class="node" cx="{x:.2f}" cy="{y:.2f}" r="4.5" />')
             lines.append(
                 f'<text class="node-label" x="{x + 8:.2f}" y="{y - 8:.2f}">'
-                f'{html.escape(node.id)}</text>'
+                f"{html.escape(node.id)}</text>"
             )
 
     lines.append("</svg>")
@@ -320,7 +320,9 @@ def build_tree_layout(
 
     def assign_distances(node: RelaxedTreeNode) -> None:
         for child in node.children:
-            distances[child.id] = distances[node.id] + branch_value(child, branch_lengths)
+            distances[child.id] = distances[node.id] + branch_value(
+                child, branch_lengths
+            )
             assign_distances(child)
 
     assign_distances(root)
@@ -337,6 +339,7 @@ def build_tree_layout(
     def assign_internal_y(node: RelaxedTreeNode) -> float:
         if node.is_leaf:
             return y_by_id[node.id]
+
         child_y_values = [assign_internal_y(child) for child in node.children]
         y_by_id[node.id] = sum(child_y_values) / len(child_y_values)
         return y_by_id[node.id]
@@ -361,10 +364,13 @@ def branch_value(node: RelaxedTreeNode, branch_lengths: str) -> float:
     """
     if branch_lengths == "time":
         return node.branch_duration
+
     if branch_lengths == "rate":
         return node.lineage_rate
+
     if branch_lengths == "genetic_change":
         return node.genetic_change
+
     raise ValueError(f"Unknown branch length mode: {branch_lengths}")
 
 
@@ -547,38 +553,56 @@ def download_payload(
     # Centralize option handling so the UI and tests share one source of truth.
     if selection == DOWNLOAD_TERMINAL_SEQUENCES:
         return fasta, "fasta", "text/plain"
+
     if selection == DOWNLOAD_TRUE_TREE_NEWICK:
         return result.newick + "\n", "newick", "text/plain"
+
     if selection == DOWNLOAD_SIMULATION_METADATA:
         return metadata, "json", "application/json"
+
     if selection == DOWNLOAD_TRUE_TREE_PNG:
         return tree_png_bytes(tree_dot, branch_lengths), "png", "image/png"
+
     if selection == DOWNLOAD_DISTANCE_MATRIX_JSON:
         if distance_matrix is None:
-            raise ValueError("You must calculate a distance matrix before downloading it.")
+            raise ValueError(
+                "You must calculate a distance matrix before downloading it."
+            )
+
         return json.dumps(distance_matrix, indent=2) + "\n", "json", "application/json"
+
     if selection == DOWNLOAD_DISTANCE_MATRIX_CSV:
         if distance_matrix is None:
-            raise ValueError("You must calculate a distance matrix before downloading it.")
+            raise ValueError(
+                "You must calculate a distance matrix before downloading it."
+            )
+
         return distance_matrix_csv_text(distance_matrix), "csv", "text/csv"
+
     if selection == DOWNLOAD_RECONSTRUCTED_TREE_NEWICK:
         if reconstructed_newick is None:
             raise ValueError("You must reconstruct a tree before downloading it.")
         # Add a trailing newline so the downloaded Newick is a complete text file.
         return reconstructed_newick.rstrip("\n") + "\n", "newick", "text/plain"
+
     if selection == DOWNLOAD_RECONSTRUCTED_TREE_PNG:
         if reconstructed_dot is None:
             raise ValueError("You must reconstruct a tree before downloading it.")
         # Render the same DOT source displayed in the reconstruction results tab.
         return tree_png_bytes(reconstructed_dot), "png", "image/png"
+
     if selection == DOWNLOAD_CALIBRATED_TREE_NEWICK:
         if calibrated_newick is None:
             raise ValueError("You must calibrate a tree before downloading it.")
+
         return calibrated_newick.rstrip("\n") + "\n", "newick", "text/plain"
+
     if selection == DOWNLOAD_CALIBRATED_TREE_PNG:
         if calibrated_dot is None:
             raise ValueError("You must calibrate a tree before downloading it.")
+
         return render_dot_png(calibrated_dot), "png", "image/png"
+
     raise ValueError(f"Unknown download selection: {selection}")
 
 
@@ -615,7 +639,13 @@ def render_app() -> None:
 
     stage = st.segmented_control(
         "Workflow",
-        options=("Simulation", "Distance Matrix", "Reconstruction", "Calibration", "Downloads"),
+        options=(
+            "Simulation",
+            "Distance Matrix",
+            "Reconstruction",
+            "Calibration",
+            "Downloads",
+        ),
         default="Simulation",
         key="relaxed_workflow_stage",
         label_visibility="collapsed",
@@ -656,7 +686,12 @@ def render_app() -> None:
                 step=0.01,
             )
             root_rate = st.number_input(
-                "Root rate", 0.00001, 10.0, defaults.root_rate, step=0.001, format="%.5f"
+                "Root rate",
+                0.00001,
+                10.0,
+                defaults.root_rate,
+                step=0.001,
+                format="%.5f",
             )
             rate_sigma = st.number_input(
                 "Rate sigma", 0.0, 5.0, defaults.rate_sigma, step=0.05
@@ -712,6 +747,7 @@ def render_app() -> None:
                 "relaxed_reconstruction_algorithm",
             ):
                 st.session_state.pop(key, None)
+
             clear_calibration_state(st.session_state, "relaxed")
 
     result: RelaxedClockResult = st.session_state.relaxed_result
@@ -740,6 +776,7 @@ def render_app() -> None:
                 result.terminal_sequences,
                 state_key_prefix="relaxed",
             )
+
         st.subheader("Distance Analysis")
         render_distance_analysis_tab(
             result.terminal_sequences,
@@ -771,10 +808,12 @@ def render_app() -> None:
                     st.session_state.pop("relaxed_reconstruction_algorithm", None)
                 else:
                     st.session_state.pop("relaxed_reconstruction_error", None)
-                    st.session_state["relaxed_reconstruction_dot"] = reconstructed_tree_to_dot(
-                        reconstructed,
-                        graph_name="relaxed_reconstructed_tree",
-                        colors=DARK_THEME,
+                    st.session_state["relaxed_reconstruction_dot"] = (
+                        reconstructed_tree_to_dot(
+                            reconstructed,
+                            graph_name="relaxed_reconstructed_tree",
+                            colors=DARK_THEME,
+                        )
                     )
                     st.session_state["relaxed_reconstruction_newick"] = (
                         reconstructed_tree_newick(reconstructed)
@@ -788,9 +827,13 @@ def render_app() -> None:
         if st.session_state.get("relaxed_reconstruction_error"):
             st.warning(st.session_state["relaxed_reconstruction_error"])
         elif st.session_state.get("relaxed_reconstruction_dot"):
-            st.graphviz_chart(st.session_state["relaxed_reconstruction_dot"], width="stretch")
+            st.graphviz_chart(
+                st.session_state["relaxed_reconstruction_dot"], width="stretch"
+            )
             with st.expander("Reconstructed Newick"):
-                st.code(st.session_state["relaxed_reconstruction_newick"], language="text")
+                st.code(
+                    st.session_state["relaxed_reconstruction_newick"], language="text"
+                )
         else:
             st.info("Calculate a distance matrix, then reconstruct a tree.")
 
@@ -827,7 +870,9 @@ def render_app() -> None:
                 tree_dot=result.root,
                 branch_lengths=branch_lengths,
                 distance_matrix=st.session_state.get("relaxed_distance_matrix"),
-                reconstructed_newick=st.session_state.get("relaxed_reconstruction_newick"),
+                reconstructed_newick=st.session_state.get(
+                    "relaxed_reconstruction_newick"
+                ),
                 reconstructed_dot=st.session_state.get("relaxed_reconstruction_dot"),
                 calibrated_newick=st.session_state.get("relaxed_calibration_newick"),
                 calibrated_dot=st.session_state.get("relaxed_calibration_dot"),
@@ -835,11 +880,16 @@ def render_app() -> None:
         except (ValueError, RuntimeError, subprocess.CalledProcessError) as error:
             st.warning(str(error))
             st.download_button(
-                "Download", data="", file_name="unavailable", disabled=True, width="stretch"
+                "Download",
+                data="",
+                file_name="unavailable",
+                disabled=True,
+                width="stretch",
             )
         else:
             if stem_error:
                 st.warning(stem_error)
+
             st.download_button(
                 "Download",
                 data=data,

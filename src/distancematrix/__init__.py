@@ -1,8 +1,8 @@
 """Distance matrix calculation for aligned molecular sequence data."""
 
 from distancematrix.calculator import (
-    calculate_nucleotide_frequencies,
     calculate_distance_matrix,
+    calculate_nucleotide_frequencies,
     f81_distance,
     hky85_distance,
     jc69_distance,

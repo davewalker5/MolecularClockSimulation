@@ -9,10 +9,9 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from biology import BiologySettings, load_biology_settings, mutate_base
 from common.identifiers import IdentifierCounter
 from common.serialization import format_fasta
-
-from biology import BiologySettings, load_biology_settings, mutate_base
 
 BASES = ("A", "C", "G", "T")
 
@@ -75,18 +74,25 @@ class SimulationConfig:
         # Keep validation explicit so unsupported future roadmap settings fail early.
         if self.sequence_length <= 0:
             raise ValueError("sequence_length must be greater than zero")
+
         if self.number_of_taxa < 2:
             raise ValueError("number_of_taxa must be at least 2")
+
         if self.random_seed is not None and not isinstance(self.random_seed, int):
             raise ValueError("random_seed must be an integer when provided")
+
         if self.tree_topology not in {"balanced", "random"}:
             raise ValueError("tree.topology must be 'balanced' or 'random'")
+
         if self.root_age <= 0:
             raise ValueError("tree.root_age must be greater than zero")
+
         if self.clock_model != "strict":
             raise ValueError("Version 1 supports only clock.model='strict'")
+
         if self.mutation_rate < 0:
             raise ValueError("clock.mutation_rate must be non-negative")
+
         if self.substitution_model != "simple":
             raise ValueError("Version 1 supports only substitution.model='simple'")
 
@@ -137,6 +143,7 @@ class TreeNode:
         nodes = [self]
         for child in self.children:
             nodes.extend(child.walk())
+
         return nodes
 
 
@@ -188,6 +195,7 @@ def load_config(path: str | Path) -> SimulationConfig:
     # The top-level config must be an object so named sections can be accessed safely.
     if not isinstance(data, dict):
         raise ValueError("Configuration JSON must contain an object")
+
     config = SimulationConfig.from_dict(data)
     biology = load_biology_settings()
     raw = {**config.raw, "biology": biology.to_dict()}
@@ -224,9 +232,7 @@ def run_simulation(config: SimulationConfig) -> SimulationResult:
 
 
 def write_outputs(
-    result: SimulationResult,
-    config: str,
-    output_dir: str | Path
+    result: SimulationResult, config: str, output_dir: str | Path
 ) -> dict[str, Path]:
     """Write FASTA, Newick, and metadata files for a simulation result.
 
@@ -359,6 +365,7 @@ def topology_height(node: TreeNode) -> int:
     """
     if node.is_leaf:
         return 0
+
     return 1 + max(topology_height(child) for child in node.children)
 
 

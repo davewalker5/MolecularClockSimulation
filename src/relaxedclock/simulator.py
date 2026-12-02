@@ -10,10 +10,10 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
+from biology import BiologySettings, is_dna_alphabet, load_biology_settings, mutate_base
 from common.identifiers import IdentifierCounter
 from common.serialization import format_fasta
 
-from biology import BiologySettings, is_dna_alphabet, load_biology_settings, mutate_base
 
 @dataclass(frozen=True)
 class SimulationSettings:
@@ -43,6 +43,7 @@ class SimulationSettings:
         # Empty run names make metadata harder to interpret later.
         if not self.name:
             raise ValueError("simulation.name must not be empty")
+
         if self.random_seed is not None and not isinstance(self.random_seed, int):
             raise ValueError("simulation.random_seed must be an integer when provided")
 
@@ -77,17 +78,24 @@ class SequenceSettings:
         # Sequence simulation needs at least two symbols so substitutions can change.
         if self.length <= 0:
             raise ValueError("sequence.length must be greater than zero")
+
         if len(self.alphabet) < 2:
             raise ValueError("sequence.alphabet must contain at least two symbols")
+
         if len(set(self.alphabet)) != len(self.alphabet):
             raise ValueError("sequence.alphabet must not contain duplicate symbols")
+
         if any(len(base) != 1 for base in self.alphabet):
             raise ValueError("sequence.alphabet entries must be single characters")
+
         if self.root_sequence is not None:
             if len(self.root_sequence) != self.length:
                 raise ValueError("sequence.root_sequence must match sequence.length")
+
             if any(base not in self.alphabet for base in self.root_sequence):
-                raise ValueError("sequence.root_sequence contains bases outside sequence.alphabet")
+                raise ValueError(
+                    "sequence.root_sequence contains bases outside sequence.alphabet"
+                )
 
 
 @dataclass(frozen=True)
@@ -122,14 +130,20 @@ class TreeSettings:
         # A max depth of one produces two terminal taxa and is the smallest tree.
         if self.max_depth < 1:
             raise ValueError("tree.max_depth must be at least 1")
+
         if self.branching_mode != "binary":
             raise ValueError("tree.branching_mode must be 'binary'")
+
         if self.branch_duration <= 0:
             raise ValueError("tree.branch_duration must be greater than zero")
+
         if self.duration_jitter < 0:
             raise ValueError("tree.duration_jitter must be non-negative")
+
         if self.duration_jitter >= self.branch_duration:
-            raise ValueError("tree.duration_jitter must be less than tree.branch_duration")
+            raise ValueError(
+                "tree.duration_jitter must be less than tree.branch_duration"
+            )
 
 
 @dataclass(frozen=True)
@@ -168,18 +182,28 @@ class ClockSettings:
         # The initial engine intentionally implements one educational model.
         if self.model != "autocorrelated_relaxed":
             raise ValueError("clock.model must be 'autocorrelated_relaxed'")
+
         if self.rate_distribution != "lognormal":
             raise ValueError("clock.rate_distribution must be 'lognormal'")
+
         if self.root_rate <= 0:
             raise ValueError("clock.root_rate must be greater than zero")
+
         if self.rate_sigma < 0:
             raise ValueError("clock.rate_sigma must be non-negative")
+
         if self.minimum_rate <= 0:
             raise ValueError("clock.minimum_rate must be greater than zero")
+
         if self.maximum_rate < self.minimum_rate:
-            raise ValueError("clock.maximum_rate must be greater than or equal to clock.minimum_rate")
+            raise ValueError(
+                "clock.maximum_rate must be greater than or equal to clock.minimum_rate"
+            )
+
         if not self.minimum_rate <= self.root_rate <= self.maximum_rate:
-            raise ValueError("clock.root_rate must fall between clock.minimum_rate and clock.maximum_rate")
+            raise ValueError(
+                "clock.root_rate must fall between clock.minimum_rate and clock.maximum_rate"
+            )
 
 
 @dataclass(frozen=True)
@@ -231,7 +255,9 @@ class OutputSettings:
             write_fasta=bool(data.get("write_fasta", True)),
             write_newick=bool(data.get("write_newick", True)),
             write_metadata=bool(data.get("write_metadata", True)),
-            newick_branch_lengths=str(data.get("newick_branch_lengths", "genetic_change")),
+            newick_branch_lengths=str(
+                data.get("newick_branch_lengths", "genetic_change")
+            ),
         )
         settings.validate()
         return settings
@@ -275,10 +301,18 @@ class RelaxedClockConfig:
             )
 
         # Validate each required section separately so error messages name the section.
-        required_sections = ("simulation", "sequence", "tree", "clock", "mutation", "outputs")
+        required_sections = (
+            "simulation",
+            "sequence",
+            "tree",
+            "clock",
+            "mutation",
+            "outputs",
+        )
         for section in required_sections:
             if section not in data:
                 raise ValueError(f"Missing required configuration section: {section}")
+
             if not isinstance(data[section], dict):
                 raise ValueError(f"Configuration section {section} must be an object")
 
@@ -351,6 +385,7 @@ class RelaxedTreeNode:
         nodes = [self]
         for child in self.children:
             nodes.extend(child.walk())
+
         return nodes
 
 
@@ -407,6 +442,7 @@ def load_config(path: str | Path) -> RelaxedClockConfig:
     # The top-level config must be an object so sections can be validated by name.
     if not isinstance(data, dict):
         raise ValueError("Configuration JSON must contain an object")
+
     config = RelaxedClockConfig.from_dict(data)
     biology = load_biology_settings()
     raw = {**config.raw, "biology": biology.to_dict()}
@@ -572,6 +608,7 @@ def jittered_duration(base_duration: float, jitter: float, rng: random.Random) -
     # Zero jitter preserves a time-ultrametric full binary tree exactly.
     if jitter == 0:
         return base_duration
+
     return base_duration + rng.uniform(-jitter, jitter)
 
 
@@ -666,9 +703,13 @@ def mutate_sequence(
             excluded = {base}
             if not allow_back_mutation:
                 excluded.add(root_sequence[index])
-            alternatives = [candidate for candidate in alphabet if candidate not in excluded]
+
+            alternatives = [
+                candidate for candidate in alphabet if candidate not in excluded
+            ]
             if not alternatives:
                 continue
+
             if is_dna_alphabet(alphabet):
                 # DNA alphabets use the shared exchangeability and frequency-aware helper.
                 derived = mutate_base(
@@ -683,6 +724,7 @@ def mutate_sequence(
             else:
                 # Non-DNA alphabets retain the historical uniform substitution behavior.
                 derived = rng.choice(alternatives)
+
             sequence_chars[index] = derived
             events.append(
                 RelaxedMutationEvent(
@@ -703,7 +745,11 @@ def to_newick(node: RelaxedTreeNode, branch_lengths: str) -> str:
     :return: Newick fragment for the node subtree, without the final semicolon.
     """
     label = node.name if node.is_leaf else f"internal_{node.id}"
-    branch = "" if node.parent_id is None else f":{newick_branch_value(node, branch_lengths):.10g}"
+    branch = (
+        ""
+        if node.parent_id is None
+        else f":{newick_branch_value(node, branch_lengths):.10g}"
+    )
     if node.is_leaf:
         return f"{label}{branch}"
 
@@ -722,8 +768,10 @@ def newick_branch_value(node: RelaxedTreeNode, branch_lengths: str) -> float:
     # Keep this mapping explicit so unsupported values fail during config validation.
     if branch_lengths == "time":
         return node.branch_duration
+
     if branch_lengths == "rate":
         return node.lineage_rate
+
     return node.genetic_change
 
 

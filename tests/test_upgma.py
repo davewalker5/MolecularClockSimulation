@@ -2,6 +2,11 @@ import json
 
 import pytest
 
+from molecular_clock_simulation.reconstruction import (
+    reconstruct_upgma_tree,
+    reconstructed_tree_newick,
+    reconstructed_tree_to_dot,
+)
 from phylogeny.cli import main
 from phylogeny.upgma import (
     Cluster,
@@ -10,12 +15,6 @@ from phylogeny.upgma import (
     to_newick,
     upgma,
 )
-from molecular_clock_simulation.reconstruction import (
-    reconstructed_tree_newick,
-    reconstructed_tree_to_dot,
-    reconstruct_upgma_tree,
-)
-
 
 FOUR_TAXON_LABELS = ["A", "B", "C", "D"]
 FOUR_TAXON_MATRIX = [
@@ -42,11 +41,13 @@ def test_reconstruct_upgma_tree_accepts_calculator_payload():
 
     :return: None.
     """
-    root = reconstruct_upgma_tree({
-        "labels": ["A", "B"],
-        "matrix": [[0, 2], [2, 0]],
-        "distance_metric": "hamming",
-    })
+    root = reconstruct_upgma_tree(
+        {
+            "labels": ["A", "B"],
+            "matrix": [[0, 2], [2, 0]],
+            "distance_metric": "hamming",
+        }
+    )
 
     assert reconstructed_tree_newick(root) == "(A:1.000000,B:1.000000);"
 
@@ -69,7 +70,7 @@ def test_reconstructed_tree_to_dot_uses_explorer_style():
     dot = reconstructed_tree_to_dot(root, graph_name="test_tree", colors=colors)
 
     assert dot.startswith("digraph test_tree")
-    assert 'rankdir=LR' in dot
+    assert "rankdir=LR" in dot
     assert '"A+B" -> "A" [label="1"]' in dot
     assert '"A+B" [label="cluster\\nheight 1"]' in dot
 
@@ -84,8 +85,7 @@ def test_four_taxon_tree_has_expected_clustering_and_branch_lengths():
     assert root.members == ("A", "B", "C", "D")
     assert root.height == 3.5
     assert to_newick(root) == (
-        "((A:1.000000,B:1.000000):2.500000,"
-        "(C:2.000000,D:2.000000):1.500000);"
+        "((A:1.000000,B:1.000000):2.500000,(C:2.000000,D:2.000000):1.500000);"
     )
 
 
@@ -98,12 +98,15 @@ def test_cluster_distance_averages_every_member_pair():
     second = Cluster(name="C+D", members=("C", "D"), height=2.0)
 
     # The four cross-cluster distances are 6, 8, 6, and 8.
-    assert cluster_distance(
-        first,
-        second,
-        FOUR_TAXON_LABELS,
-        FOUR_TAXON_MATRIX,
-    ) == 7.0
+    assert (
+        cluster_distance(
+            first,
+            second,
+            FOUR_TAXON_LABELS,
+            FOUR_TAXON_MATRIX,
+        )
+        == 7.0
+    )
 
 
 def test_reconstructed_tree_is_ultrametric():
@@ -191,11 +194,13 @@ def test_load_distance_matrix_reads_calculator_json(tmp_path):
     """
     input_path = tmp_path / "distance_matrix.json"
     input_path.write_text(
-        json.dumps({
-            "distance_metric": "hamming",
-            "labels": ["A", "B"],
-            "matrix": [[0, 2], [2, 0]],
-        }),
+        json.dumps(
+            {
+                "distance_metric": "hamming",
+                "labels": ["A", "B"],
+                "matrix": [[0, 2], [2, 0]],
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -211,22 +216,29 @@ def test_cli_writes_newick_output(tmp_path):
     input_path = tmp_path / "distance_matrix.json"
     output_path = tmp_path / "trees" / "upgma_tree.nwk"
     input_path.write_text(
-        json.dumps({
-            "labels": ["A", "B"],
-            "matrix": [[0, 2], [2, 0]],
-            "distance_metric": "hamming",
-        }),
+        json.dumps(
+            {
+                "labels": ["A", "B"],
+                "matrix": [[0, 2], [2, 0]],
+                "distance_metric": "hamming",
+            }
+        ),
         encoding="utf-8",
     )
 
-    assert main([
-        "--input",
-        str(input_path),
-        "--output",
-        str(output_path),
-        "--method",
-        "upgma",
-    ]) == 0
+    assert (
+        main(
+            [
+                "--input",
+                str(input_path),
+                "--output",
+                str(output_path),
+                "--method",
+                "upgma",
+            ]
+        )
+        == 0
+    )
     assert output_path.read_text(encoding="utf-8") == "(A:1.000000,B:1.000000);\n"
 
 
@@ -239,11 +251,13 @@ def test_cli_defaults_output_from_distance_metric(tmp_path):
     input_path = tmp_path / "distance_matrix_hky85.json"
     expected_output = tmp_path / "upgma_hky85.newick"
     input_path.write_text(
-        json.dumps({
-            "labels": ["A", "B"],
-            "matrix": [[0, 2], [2, 0]],
-            "distance_metric": "hky85",
-        }),
+        json.dumps(
+            {
+                "labels": ["A", "B"],
+                "matrix": [[0, 2], [2, 0]],
+                "distance_metric": "hky85",
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -259,11 +273,13 @@ def test_cli_default_output_requires_safe_distance_metric(tmp_path):
     """
     input_path = tmp_path / "distance_matrix.json"
     input_path.write_text(
-        json.dumps({
-            "labels": ["A", "B"],
-            "matrix": [[0, 2], [2, 0]],
-            "distance_metric": "../unsafe",
-        }),
+        json.dumps(
+            {
+                "labels": ["A", "B"],
+                "matrix": [[0, 2], [2, 0]],
+                "distance_metric": "../unsafe",
+            }
+        ),
         encoding="utf-8",
     )
 

@@ -14,9 +14,15 @@ def build_parser() -> argparse.ArgumentParser:
     :return: Configured argument parser.
     """
     # The utility intentionally accepts exactly one tree and one calibration file.
-    parser = argparse.ArgumentParser(description="Calibrate Newick branch lengths to millions of years.")
-    parser.add_argument("-i", "--input", required=True, type=Path, help="Input Newick tree")
-    parser.add_argument("-c", "--calibration", required=True, type=Path, help="Calibration JSON file")
+    parser = argparse.ArgumentParser(
+        description="Calibrate Newick branch lengths to millions of years."
+    )
+    parser.add_argument(
+        "-i", "--input", required=True, type=Path, help="Input Newick tree"
+    )
+    parser.add_argument(
+        "-c", "--calibration", required=True, type=Path, help="Calibration JSON file"
+    )
     parser.add_argument(
         "-o",
         "--output",
@@ -39,4 +45,5 @@ def main(argv: list[str] | None = None) -> int:
         calibrate_tree_files(args.input, args.calibration, args.output)
     except (OSError, ValueError) as error:
         raise SystemExit(f"Error: {error}") from error
+
     return 0

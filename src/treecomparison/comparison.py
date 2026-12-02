@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import html
-from io import BytesIO
 import math
-from pathlib import Path
 import shutil
 import subprocess
+from dataclasses import dataclass, field
+from io import BytesIO
+from pathlib import Path
 
 from PIL import Image
 
@@ -46,6 +46,7 @@ class NewickNode:
         nodes = [self]
         for child in self.children:
             nodes.extend(child.walk())
+
         return nodes
 
 
@@ -80,6 +81,7 @@ class _NewickParser:
             raise ValueError(
                 f"Unexpected content after Newick tree at character {self.position + 1}"
             )
+
         return root
 
     def _parse_subtree(self) -> NewickNode:
@@ -97,9 +99,13 @@ class _NewickParser:
                 self.position += 1
                 children.append(self._parse_subtree())
                 self._skip_whitespace()
+
             self._expect(")")
             if len(children) < 2:
-                raise ValueError("Newick internal nodes must contain at least two children")
+                raise ValueError(
+                    "Newick internal nodes must contain at least two children"
+                )
+
             name = self._parse_optional_label()
             branch_length = self._parse_optional_branch_length()
             return NewickNode(name=name, branch_length=branch_length, children=children)
@@ -108,6 +114,7 @@ class _NewickParser:
         name = self._parse_optional_label()
         if name is None:
             raise ValueError(f"Expected a leaf label at character {self.position + 1}")
+
         return NewickNode(
             name=name,
             branch_length=self._parse_optional_branch_length(),
@@ -129,11 +136,14 @@ class _NewickParser:
                 if character != "'":
                     characters.append(character)
                     continue
+
                 if self._peek() == "'":
                     self.position += 1
                     characters.append("'")
                     continue
+
                 return "".join(characters)
+
             raise ValueError("Unterminated quoted label in Newick tree")
 
         start = self.position
@@ -141,8 +151,10 @@ class _NewickParser:
             character = self.text[self.position]
             if character in "(),:;" or character.isspace():
                 break
+
             self.position += 1
-        return self.text[start:self.position] or None
+
+        return self.text[start : self.position] or None
 
     def _parse_optional_branch_length(self) -> float | None:
         """Parse an optional numeric branch length.
@@ -152,6 +164,7 @@ class _NewickParser:
         self._skip_whitespace()
         if self._peek() != ":":
             return None
+
         self.position += 1
         self._skip_whitespace()
         start = self.position
@@ -159,14 +172,18 @@ class _NewickParser:
             character = self.text[self.position]
             if character in ",();" or character.isspace():
                 break
+
             self.position += 1
-        raw_length = self.text[start:self.position]
+
+        raw_length = self.text[start : self.position]
         try:
             branch_length = float(raw_length)
         except ValueError as error:
             raise ValueError(f"Invalid Newick branch length: {raw_length!r}") from error
+
         if not math.isfinite(branch_length):
             raise ValueError("Newick branch lengths must be finite")
+
         return branch_length
 
     def _skip_whitespace(self) -> None:
@@ -186,6 +203,7 @@ class _NewickParser:
         # Bounds checking here keeps the recursive parser methods concise.
         if self.position >= len(self.text):
             return None
+
         return self.text[self.position]
 
     def _expect(self, expected: str) -> None:
@@ -201,6 +219,7 @@ class _NewickParser:
             raise ValueError(
                 f"Expected {expected!r} at character {self.position + 1}, found {found!r}"
             )
+
         self.position += 1
 
 
@@ -213,6 +232,7 @@ def parse_newick(text: str) -> NewickNode:
     # Reject empty input explicitly instead of reporting an obscure missing-label error.
     if not text.strip():
         raise ValueError("Newick input must not be empty")
+
     return _NewickParser(text).parse()
 
 
@@ -225,6 +245,7 @@ def read_newick(path: str | Path) -> NewickNode:
     input_path = Path(path)
     if not input_path.exists():
         raise ValueError(f"Newick file does not exist: {input_path}")
+
     if not input_path.is_file():
         raise ValueError(f"Newick path is not a file: {input_path}")
     # UTF-8 covers ordinary taxon labels and preserves quoted Unicode labels.
@@ -242,20 +263,17 @@ def tree_to_dot(root: NewickNode, title: str, subtitle: str | None = None) -> st
     nodes = root.walk()
     identifiers = {id(node): f"node_{index}" for index, node in enumerate(nodes)}
     # HTML-like labels allow the filename subtitle to use a smaller font.
-    graph_label = (
-        f'<<FONT POINT-SIZE="18">{html.escape(title)}</FONT>'
-        + (
-            f'<BR/><FONT POINT-SIZE="11">{html.escape(subtitle)}</FONT>>'
-            if subtitle is not None
-            else ">"
-        )
+    graph_label = f'<<FONT POINT-SIZE="18">{html.escape(title)}</FONT>' + (
+        f'<BR/><FONT POINT-SIZE="11">{html.escape(subtitle)}</FONT>>'
+        if subtitle is not None
+        else ">"
     )
     # rankdir=LR places the root on the left and descendant leaves on the right.
     lines = [
         "digraph newick_tree {",
         '  graph [rankdir=LR, bgcolor="white", margin=0.12, pad=0.15, '
-        f"label={graph_label}, labelloc=t, fontname=\"Helvetica\"];",
-        '  node [shape=circle, width=0.13, height=0.13, fixedsize=true, '
+        f'label={graph_label}, labelloc=t, fontname="Helvetica"];',
+        "  node [shape=circle, width=0.13, height=0.13, fixedsize=true, "
         'label="", color="#334155", fillcolor="#334155", style=filled];',
         '  edge [color="#64748b", fontcolor="#475569", fontsize=9, '
         'fontname="Helvetica"];',
@@ -270,6 +288,7 @@ def tree_to_dot(root: NewickNode, title: str, subtitle: str | None = None) -> st
                 f'  "{node_id}" [shape=plaintext, fixedsize=false, '
                 f'label="{label}", fontname="Helvetica", fontsize=11, fontcolor="white"];'
             )
+
         for child in node.children:
             child_id = identifiers[id(child)]
             length_label = (
@@ -278,6 +297,7 @@ def tree_to_dot(root: NewickNode, title: str, subtitle: str | None = None) -> st
                 else f' [label="{child.branch_length:g}"]'
             )
             lines.append(f'  "{node_id}" -> "{child_id}"{length_label};')
+
     lines.append("}")
     return "\n".join(lines)
 
@@ -307,6 +327,7 @@ def render_tree_png(
     if process.returncode != 0:
         message = process.stderr.decode("utf-8", errors="replace").strip()
         raise RuntimeError(f"Graphviz could not render the tree: {message}")
+
     return process.stdout
 
 
@@ -362,7 +383,12 @@ def compare_trees(
             reconstructed_x = source_x + source.width + border_width
             canvas.paste(
                 "white",
-                (source_x, border_width, source_x + source.width, border_width + panel_height),
+                (
+                    source_x,
+                    border_width,
+                    source_x + source.width,
+                    border_width + panel_height,
+                ),
             )
             canvas.paste(
                 "white",
@@ -377,4 +403,5 @@ def compare_trees(
             canvas.paste(reconstructed, (reconstructed_x, border_width))
             destination.parent.mkdir(parents=True, exist_ok=True)
             canvas.save(destination, format="PNG")
+
     return destination

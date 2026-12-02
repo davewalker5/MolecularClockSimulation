@@ -5,8 +5,8 @@ import math
 import pytest
 
 from distancematrix import (
-    calculate_nucleotide_frequencies,
     calculate_distance_matrix,
+    calculate_nucleotide_frequencies,
     f81_distance,
     hky85_distance,
     jc69_distance,
@@ -15,8 +15,13 @@ from distancematrix import (
     write_csv,
     write_json,
 )
-from distancematrix.calculator import count_hky85_substitutions, count_k80_substitutions, hamming_distance, write_outputs
-from distancematrix.calculator import proportional_distance
+from distancematrix.calculator import (
+    count_hky85_substitutions,
+    count_k80_substitutions,
+    hamming_distance,
+    proportional_distance,
+    write_outputs,
+)
 from distancematrix.cli import main
 
 
@@ -42,11 +47,13 @@ def test_calculate_distance_matrix_returns_hamming_counts():
 
     :return: None.
     """
-    matrix = calculate_distance_matrix({
-        "Species_A": "ACGTACGT",
-        "Species_B": "ACGTTCGT",
-        "Species_C": "ACGGACGA",
-    })
+    matrix = calculate_distance_matrix(
+        {
+            "Species_A": "ACGTACGT",
+            "Species_B": "ACGTTCGT",
+            "Species_C": "ACGGACGA",
+        }
+    )
 
     assert matrix == {
         "labels": ["Species_A", "Species_B", "Species_C"],
@@ -219,7 +226,9 @@ def test_kimura_distance_rejects_invalid_dna_symbols():
         ("AAAA", "CCCC"),
     ],
 )
-def test_kimura_distance_returns_infinity_when_logarithm_terms_are_undefined(first, second):
+def test_kimura_distance_returns_infinity_when_logarithm_terms_are_undefined(
+    first, second
+):
     """Confirm saturated K80 comparisons return infinity instead of raising math errors.
 
     :param first: First aligned DNA sequence.
@@ -256,7 +265,7 @@ def test_f81_distance_matches_unequal_frequency_example():
     :return: None.
     """
     frequencies = calculate_nucleotide_frequencies("AAAACCCC", "AAAAGGCC")
-    frequency_factor = 1 - sum(frequency ** 2 for frequency in frequencies.values())
+    frequency_factor = 1 - sum(frequency**2 for frequency in frequencies.values())
     observed_distance = 0.25
     expected = -frequency_factor * math.log(1 - (observed_distance / frequency_factor))
 
@@ -319,14 +328,16 @@ def test_hky85_distance_matches_transition_only_example():
     :return: None.
     """
     frequencies = calculate_nucleotide_frequencies("AAAACCCC", "GGAACCCC")
-    frequency_factor = 2 * (frequencies["A"] + frequencies["G"]) * (frequencies["C"] + frequencies["T"])
+    frequency_factor = (
+        2
+        * (frequencies["A"] + frequencies["G"])
+        * (frequencies["C"] + frequencies["T"])
+    )
     transition_proportion = 0.25
     transversion_proportion = 0.0
-    expected = (
-        -frequency_factor
-        * math.log(1 - (transition_proportion / frequency_factor) - transversion_proportion)
-        - 0.5 * (1 - frequency_factor) * math.log(1 - (2 * transversion_proportion))
-    )
+    expected = -frequency_factor * math.log(
+        1 - (transition_proportion / frequency_factor) - transversion_proportion
+    ) - 0.5 * (1 - frequency_factor) * math.log(1 - (2 * transversion_proportion))
 
     assert hky85_distance("AAAACCCC", "GGAACCCC") == pytest.approx(expected)
     assert hky85_distance("AAAACCCC", "GGAACCCC") != pytest.approx(
@@ -348,7 +359,9 @@ def test_hky85_distance_matches_k80_when_purine_pyrimidine_frequencies_are_balan
         "G": 0.0625,
         "T": 0.0625,
     }
-    assert hky85_distance(first, second) == pytest.approx(kimura_distance(first, second))
+    assert hky85_distance(first, second) == pytest.approx(
+        kimura_distance(first, second)
+    )
 
 
 @pytest.mark.parametrize(
@@ -358,7 +371,9 @@ def test_hky85_distance_matches_k80_when_purine_pyrimidine_frequencies_are_balan
         ("AAAA", "CCCC"),
     ],
 )
-def test_hky85_distance_returns_infinity_when_logarithm_terms_are_undefined(first, second):
+def test_hky85_distance_returns_infinity_when_logarithm_terms_are_undefined(
+    first, second
+):
     """Confirm saturated HKY85 comparisons return infinity instead of raising math errors.
 
     :param first: First aligned DNA sequence.
@@ -399,9 +414,13 @@ def test_calculate_distance_matrix_returns_jc69_distances():
     assert matrix["matrix"][0][1] == matrix["matrix"][1][0]
     assert matrix["matrix"][0][2] == matrix["matrix"][2][0]
     assert matrix["matrix"][1][2] == matrix["matrix"][2][1]
-    assert matrix["matrix"][0][1] == pytest.approx(-0.75 * math.log(1 - (4 * 0.125 / 3)))
+    assert matrix["matrix"][0][1] == pytest.approx(
+        -0.75 * math.log(1 - (4 * 0.125 / 3))
+    )
     assert matrix["matrix"][0][2] == pytest.approx(-0.75 * math.log(1 - (4 * 0.25 / 3)))
-    assert matrix["matrix"][1][2] == pytest.approx(-0.75 * math.log(1 - (4 * 0.375 / 3)))
+    assert matrix["matrix"][1][2] == pytest.approx(
+        -0.75 * math.log(1 - (4 * 0.375 / 3))
+    )
 
 
 def test_calculate_distance_matrix_returns_k80_distances():
@@ -521,7 +540,9 @@ def test_calculate_distance_matrix_rejects_unknown_distance_type():
     :return: None.
     """
     with pytest.raises(ValueError, match="distance_type"):
-        calculate_distance_matrix({"Species_A": "ACGT", "Species_B": "ACGA"}, "jukes-cantor")
+        calculate_distance_matrix(
+            {"Species_A": "ACGT", "Species_B": "ACGA"}, "jukes-cantor"
+        )
 
 
 def test_read_fasta_rejects_missing_file(tmp_path):
@@ -574,10 +595,12 @@ def test_write_json_and_csv_create_expected_outputs(tmp_path):
 
     :return: None.
     """
-    matrix = calculate_distance_matrix({
-        "Species_A": "ACGT",
-        "Species_B": "ACGA",
-    })
+    matrix = calculate_distance_matrix(
+        {
+            "Species_A": "ACGT",
+            "Species_B": "ACGA",
+        }
+    )
     json_path = tmp_path / "distance_matrix.json"
     csv_path = tmp_path / "distance_matrix.csv"
 
@@ -598,10 +621,12 @@ def test_write_outputs_creates_both_matrix_files(tmp_path):
 
     :return: None.
     """
-    matrix = calculate_distance_matrix({
-        "Species_A": "ACGT",
-        "Species_B": "ACGA",
-    })
+    matrix = calculate_distance_matrix(
+        {
+            "Species_A": "ACGT",
+            "Species_B": "ACGA",
+        }
+    )
     written = write_outputs(matrix, tmp_path / "output")
 
     assert written["json"].name == "distance_matrix_hamming.json"
@@ -624,7 +649,9 @@ def test_cli_writes_distance_matrix_files(tmp_path):
 
     assert main(["-i", str(fasta), "-o", str(output)]) == 0
 
-    assert json.loads((output / "distance_matrix_hamming.json").read_text(encoding="utf-8"))["matrix"] == [
+    assert json.loads(
+        (output / "distance_matrix_hamming.json").read_text(encoding="utf-8")
+    )["matrix"] == [
         [0, 1, 2],
         [1, 0, 3],
         [2, 3, 0],
@@ -646,14 +673,18 @@ def test_cli_writes_proportional_distance_matrix_files(tmp_path):
 
     assert main(["-i", str(fasta), "-o", str(output), "-dt", "proportional"]) == 0
 
-    payload = json.loads((output / "distance_matrix_proportional.json").read_text(encoding="utf-8"))
+    payload = json.loads(
+        (output / "distance_matrix_proportional.json").read_text(encoding="utf-8")
+    )
     assert payload["distance_metric"] == "proportional"
     assert payload["matrix"] == [
         [0.0, 0.125, 0.25],
         [0.125, 0.0, 0.375],
         [0.25, 0.375, 0.0],
     ]
-    with (output / "distance_matrix_proportional.csv").open(encoding="utf-8", newline="") as handle:
+    with (output / "distance_matrix_proportional.csv").open(
+        encoding="utf-8", newline=""
+    ) as handle:
         assert list(csv.reader(handle)) == [
             ["", "Species_A", "Species_B", "Species_C"],
             ["Species_A", "0.0", "0.125", "0.25"],
@@ -676,13 +707,21 @@ def test_cli_writes_jc69_distance_matrix_files(tmp_path):
 
     assert main(["-i", str(fasta), "-o", str(output), "-dt", "jc69"]) == 0
 
-    payload = json.loads((output / "distance_matrix_jc69.json").read_text(encoding="utf-8"))
+    payload = json.loads(
+        (output / "distance_matrix_jc69.json").read_text(encoding="utf-8")
+    )
     assert payload["labels"] == ["Species_A", "Species_B", "Species_C"]
     assert payload["distance_metric"] == "jc69"
     assert payload["matrix"][0][0] == 0.0
-    assert payload["matrix"][0][1] == pytest.approx(jc69_distance("ACGTACGT", "ACGTTCGT"))
-    assert payload["matrix"][1][0] == pytest.approx(jc69_distance("ACGTTCGT", "ACGTACGT"))
-    with (output / "distance_matrix_jc69.csv").open(encoding="utf-8", newline="") as handle:
+    assert payload["matrix"][0][1] == pytest.approx(
+        jc69_distance("ACGTACGT", "ACGTTCGT")
+    )
+    assert payload["matrix"][1][0] == pytest.approx(
+        jc69_distance("ACGTTCGT", "ACGTACGT")
+    )
+    with (output / "distance_matrix_jc69.csv").open(
+        encoding="utf-8", newline=""
+    ) as handle:
         rows = list(csv.reader(handle))
 
     assert rows[0] == ["", "Species_A", "Species_B", "Species_C"]
@@ -705,13 +744,17 @@ def test_cli_writes_k80_distance_matrix_files(tmp_path):
 
     assert main(["-i", str(fasta), "-o", str(output), "-dt", "k80"]) == 0
 
-    payload = json.loads((output / "distance_matrix_k80.json").read_text(encoding="utf-8"))
+    payload = json.loads(
+        (output / "distance_matrix_k80.json").read_text(encoding="utf-8")
+    )
     assert payload["labels"] == ["Species_A", "Species_B", "Species_C"]
     assert payload["distance_metric"] == "k80"
     assert payload["matrix"][0][0] == 0.0
     assert payload["matrix"][0][1] == pytest.approx(kimura_distance("AAAA", "GAAA"))
     assert payload["matrix"][1][0] == pytest.approx(kimura_distance("GAAA", "AAAA"))
-    with (output / "distance_matrix_k80.csv").open(encoding="utf-8", newline="") as handle:
+    with (output / "distance_matrix_k80.csv").open(
+        encoding="utf-8", newline=""
+    ) as handle:
         rows = list(csv.reader(handle))
 
     assert rows[0] == ["", "Species_A", "Species_B", "Species_C"]
@@ -734,13 +777,21 @@ def test_cli_writes_f81_distance_matrix_files(tmp_path):
 
     assert main(["-i", str(fasta), "-o", str(output), "-dt", "f81"]) == 0
 
-    payload = json.loads((output / "distance_matrix_f81.json").read_text(encoding="utf-8"))
+    payload = json.loads(
+        (output / "distance_matrix_f81.json").read_text(encoding="utf-8")
+    )
     assert payload["labels"] == ["Species_A", "Species_B", "Species_C"]
     assert payload["distance_metric"] == "f81"
     assert payload["matrix"][0][0] == 0.0
-    assert payload["matrix"][0][1] == pytest.approx(f81_distance("AAAACCCC", "AAAAGGCC"))
-    assert payload["matrix"][1][0] == pytest.approx(f81_distance("AAAAGGCC", "AAAACCCC"))
-    with (output / "distance_matrix_f81.csv").open(encoding="utf-8", newline="") as handle:
+    assert payload["matrix"][0][1] == pytest.approx(
+        f81_distance("AAAACCCC", "AAAAGGCC")
+    )
+    assert payload["matrix"][1][0] == pytest.approx(
+        f81_distance("AAAAGGCC", "AAAACCCC")
+    )
+    with (output / "distance_matrix_f81.csv").open(
+        encoding="utf-8", newline=""
+    ) as handle:
         rows = list(csv.reader(handle))
 
     assert rows[0] == ["", "Species_A", "Species_B", "Species_C"]
@@ -763,13 +814,21 @@ def test_cli_writes_hky85_distance_matrix_files(tmp_path):
 
     assert main(["-i", str(fasta), "-o", str(output), "-dt", "hky85"]) == 0
 
-    payload = json.loads((output / "distance_matrix_hky85.json").read_text(encoding="utf-8"))
+    payload = json.loads(
+        (output / "distance_matrix_hky85.json").read_text(encoding="utf-8")
+    )
     assert payload["labels"] == ["Species_A", "Species_B", "Species_C"]
     assert payload["distance_metric"] == "hky85"
     assert payload["matrix"][0][0] == 0.0
-    assert payload["matrix"][0][1] == pytest.approx(hky85_distance("AAAACCCC", "GGAACCCC"))
-    assert payload["matrix"][1][0] == pytest.approx(hky85_distance("GGAACCCC", "AAAACCCC"))
-    with (output / "distance_matrix_hky85.csv").open(encoding="utf-8", newline="") as handle:
+    assert payload["matrix"][0][1] == pytest.approx(
+        hky85_distance("AAAACCCC", "GGAACCCC")
+    )
+    assert payload["matrix"][1][0] == pytest.approx(
+        hky85_distance("GGAACCCC", "AAAACCCC")
+    )
+    with (output / "distance_matrix_hky85.csv").open(
+        encoding="utf-8", newline=""
+    ) as handle:
         rows = list(csv.reader(handle))
 
     assert rows[0] == ["", "Species_A", "Species_B", "Species_C"]

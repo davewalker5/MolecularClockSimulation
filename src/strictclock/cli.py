@@ -18,10 +18,20 @@ def build_parser() -> argparse.ArgumentParser:
     :return: Configured parser for the simulation generator command.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("-c", "--config", required=True, type=Path,
-                        help="Path to a JSON simulation configuration file")
-    parser.add_argument("-o", "--output-dir", type=Path, default=DEFAULT_OUTPUT_FOLDER,
-                        help="Directory where the folder containing FASTA, Newick, and metadata files will be written")
+    parser.add_argument(
+        "-c",
+        "--config",
+        required=True,
+        type=Path,
+        help="Path to a JSON simulation configuration file",
+    )
+    parser.add_argument(
+        "-o",
+        "--output-dir",
+        type=Path,
+        default=DEFAULT_OUTPUT_FOLDER,
+        help="Directory where the folder containing FASTA, Newick, and metadata files will be written",
+    )
     return parser
 
 

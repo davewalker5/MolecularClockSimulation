@@ -9,10 +9,12 @@ from pathlib import Path
 from typing import Any
 
 DNA_BASES = frozenset({"A", "C", "G", "T"})
-TRANSITION_PAIRS = frozenset({
-    frozenset({"A", "G"}),
-    frozenset({"C", "T"}),
-})
+TRANSITION_PAIRS = frozenset(
+    {
+        frozenset({"A", "G"}),
+        frozenset({"C", "T"}),
+    }
+)
 DISTANCE_TYPES = ("hamming", "proportional", "jc69", "k80", "f81", "hky85")
 
 
@@ -25,6 +27,7 @@ def read_fasta(path: str | Path) -> dict[str, str]:
     fasta_path = Path(path)
     if not fasta_path.exists():
         raise ValueError(f"Input FASTA file does not exist: {fasta_path}")
+
     if not fasta_path.is_file():
         raise ValueError(f"Input FASTA path is not a file: {fasta_path}")
 
@@ -49,8 +52,10 @@ def read_fasta(path: str | Path) -> dict[str, str]:
                 # Empty labels cannot be used as stable row and column identifiers.
                 if not current_label:
                     raise ValueError(f"FASTA label on line {line_number} is empty")
+
                 if current_label in sequences:
                     raise ValueError(f"FASTA labels must be unique: {current_label}")
+
                 continue
 
             if current_label is None:
@@ -91,6 +96,7 @@ def calculate_distance_matrix(
                 distance_type,
             )
             row.append(distance)
+
         matrix.append(row)
 
     return {
@@ -130,7 +136,9 @@ def hamming_distance(first: str, second: str) -> int:
     :return: Number of positions where the two sequences differ.
     """
     if len(first) != len(second):
-        raise ValueError("Sequences must have the same length to calculate Hamming distance")
+        raise ValueError(
+            "Sequences must have the same length to calculate Hamming distance"
+        )
 
     # zip is safe after the length check and keeps the comparison position-by-position.
     return sum(left != right for left, right in zip(first, second, strict=True))
@@ -144,7 +152,9 @@ def proportional_distance(first: str, second: str) -> float:
     :return: Differing positions divided by aligned sequence length.
     """
     if not first:
-        raise ValueError("Sequences must not be empty to calculate proportional distance")
+        raise ValueError(
+            "Sequences must not be empty to calculate proportional distance"
+        )
 
     # Reuse Hamming distance so both metrics share one definition of a difference.
     return hamming_distance(first, second) / len(first)
@@ -164,6 +174,7 @@ def jc69_distance(first: str, second: str) -> float:
     observed_distance = proportional_distance(first, second)
     if observed_distance == 0:
         return 0.0
+
     if observed_distance >= 0.75:
         return float("inf")
 
@@ -196,10 +207,7 @@ def kimura_distance(first: str, second: str) -> float:
         return float("inf")
 
     # The two terms correct hidden substitutions while preserving the transition bias.
-    return (
-        -0.5 * math.log(transition_term)
-        - 0.25 * math.log(transversion_term)
-    )
+    return -0.5 * math.log(transition_term) - 0.25 * math.log(transversion_term)
 
 
 def f81_distance(first: str, second: str) -> float:
@@ -219,7 +227,7 @@ def f81_distance(first: str, second: str) -> float:
 
     # Empirical equilibrium frequencies are estimated from the pooled pairwise comparison.
     frequencies = calculate_nucleotide_frequencies(first, second)
-    frequency_factor = 1 - sum(frequency ** 2 for frequency in frequencies.values())
+    frequency_factor = 1 - sum(frequency**2 for frequency in frequencies.values())
 
     # The logarithm is only defined while observed divergence is below the model limit.
     if frequency_factor <= 0 or observed_distance >= frequency_factor:
@@ -256,16 +264,17 @@ def hky85_distance(first: str, second: str) -> float:
     transversion_proportion = transversions / sequence_length
 
     # The logarithm arguments must stay positive for the model to produce a finite estimate.
-    transition_term = 1 - (transition_proportion / frequency_factor) - transversion_proportion
+    transition_term = (
+        1 - (transition_proportion / frequency_factor) - transversion_proportion
+    )
     transversion_term = 1 - (2 * transversion_proportion)
     if transition_term <= 0 or transversion_term <= 0:
         return float("inf")
 
     # Equal purine/pyrimidine frequencies reduce this correction to the K80 equation.
-    return (
-        -frequency_factor * math.log(transition_term)
-        - 0.5 * (1 - frequency_factor) * math.log(transversion_term)
-    )
+    return -frequency_factor * math.log(transition_term) - 0.5 * (
+        1 - frequency_factor
+    ) * math.log(transversion_term)
 
 
 def calculate_nucleotide_frequencies(first: str, second: str) -> dict[str, float]:
@@ -279,8 +288,11 @@ def calculate_nucleotide_frequencies(first: str, second: str) -> dict[str, float
     _validate_dna_sequence(second, "second", "f81/hky85")
     if not first:
         raise ValueError("Sequences must not be empty to calculate F81/HKY85 distance")
+
     if len(first) != len(second):
-        raise ValueError("Sequences must have the same length to calculate F81/HKY85 distance")
+        raise ValueError(
+            "Sequences must have the same length to calculate F81/HKY85 distance"
+        )
 
     # Count bases across both sequences so each pairwise comparison estimates its own frequencies.
     pooled_sequence = first + second
@@ -288,8 +300,7 @@ def calculate_nucleotide_frequencies(first: str, second: str) -> dict[str, float
 
     # Return all four bases explicitly so downstream calculations have stable keys.
     return {
-        base: pooled_sequence.count(base) / total_bases
-        for base in sorted(DNA_BASES)
+        base: pooled_sequence.count(base) / total_bases for base in sorted(DNA_BASES)
     }
 
 
@@ -328,9 +339,14 @@ def _count_transition_transversion_substitutions(
     _validate_dna_sequence(first, "first", model_name)
     _validate_dna_sequence(second, "second", model_name)
     if not first:
-        raise ValueError(f"Sequences must not be empty to calculate {model_name.upper()} distance")
+        raise ValueError(
+            f"Sequences must not be empty to calculate {model_name.upper()} distance"
+        )
+
     if len(first) != len(second):
-        raise ValueError(f"Sequences must have the same length to calculate {model_name.upper()} distance")
+        raise ValueError(
+            f"Sequences must have the same length to calculate {model_name.upper()} distance"
+        )
 
     transitions = 0
     transversions = 0
@@ -403,6 +419,7 @@ def write_outputs(matrix: dict[str, Any], output_dir: str | Path) -> dict[str, P
     distance_type = matrix.get("distance_metric")
     if not isinstance(distance_type, str):
         raise ValueError("Distance matrix payload must contain a distance_metric")
+
     _validate_distance_type(distance_type)
     file_stem = f"distance_matrix_{distance_type}"
     json_path = output_path / f"{file_stem}.json"
@@ -429,6 +446,7 @@ def _store_sequence(
     """
     if label is None:
         return
+
     if not sequence_lines:
         raise ValueError(f"FASTA record has no sequence data: {label}")
 
@@ -444,10 +462,13 @@ def _validate_sequences(sequences: dict[str, str]) -> None:
     """
     if len(sequences) < 2:
         raise ValueError("At least two FASTA sequences are required")
+
     if any(not label for label in sequences):
         raise ValueError("All FASTA sequences must have labels")
+
     if len(set(sequences)) != len(sequences):
         raise ValueError("All FASTA labels must be unique")
+
     if any(not sequence for sequence in sequences.values()):
         raise ValueError("All FASTA sequences must contain sequence data")
 
@@ -481,4 +502,6 @@ def _validate_dna_sequence(sequence: str, sequence_name: str, model_name: str) -
     invalid_bases = sorted(set(sequence) - DNA_BASES)
     if invalid_bases:
         bases = ", ".join(invalid_bases)
-        raise ValueError(f"{sequence_name} sequence contains invalid DNA bases for {model_name}: {bases}")
+        raise ValueError(
+            f"{sequence_name} sequence contains invalid DNA bases for {model_name}: {bases}"
+        )

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from phylogeny.upgma import Cluster, validate_distance_matrix
 
-
 DistanceMap = dict[tuple[str, str], float]
 
 
@@ -19,8 +18,7 @@ def neighbor_joining(labels: list[str], matrix: list[list[float]]) -> Cluster:
 
     # Keep active clusters sorted by deterministic names so Q-matrix ties resolve reproducibly.
     clusters = [
-        Cluster(name=label, members=(label,), height=0.0)
-        for label in sorted(labels)
+        Cluster(name=label, members=(label,), height=0.0) for label in sorted(labels)
     ]
     distances = _initial_distance_map(labels, matrix)
 
@@ -28,7 +26,9 @@ def neighbor_joining(labels: list[str], matrix: list[list[float]]) -> Cluster:
         q_values = q_matrix(clusters, distances)
         first, second = select_neighbor_pair(q_values, clusters)
         left, right = sorted((first, second), key=lambda cluster: cluster.name)
-        branch_left, branch_right = neighbor_branch_lengths(left, right, clusters, distances)
+        branch_left, branch_right = neighbor_branch_lengths(
+            left, right, clusters, distances
+        )
 
         # Internal names are built from sorted descendant labels to keep Newick output stable.
         merged_members = tuple(sorted(left.members + right.members))
@@ -44,7 +44,8 @@ def neighbor_joining(labels: list[str], matrix: list[list[float]]) -> Cluster:
 
         distances = updated_distance_map(left, right, merged, clusters, distances)
         clusters = [
-            cluster for cluster in clusters
+            cluster
+            for cluster in clusters
             if cluster is not first and cluster is not second
         ]
         clusters.append(merged)
@@ -104,11 +105,13 @@ def q_matrix(clusters: list[Cluster], distances: DistanceMap) -> DistanceMap:
         - totals[left.name]
         - totals[right.name]
         for left_index, left in enumerate(clusters)
-        for right in clusters[left_index + 1:]
+        for right in clusters[left_index + 1 :]
     }
 
 
-def total_distances(clusters: list[Cluster], distances: DistanceMap) -> dict[str, float]:
+def total_distances(
+    clusters: list[Cluster], distances: DistanceMap
+) -> dict[str, float]:
     """Calculate each active cluster's total distance to every other cluster.
 
     :param clusters: Current active clusters in the reconstruction.
@@ -123,6 +126,7 @@ def total_distances(clusters: list[Cluster], distances: DistanceMap) -> dict[str
             for other in clusters
             if other is not cluster
         )
+
     return totals
 
 
@@ -148,7 +152,9 @@ def select_neighbor_pair(
     try:
         return clusters_by_name[selected_names[0]], clusters_by_name[selected_names[1]]
     except KeyError as error:
-        raise ValueError(f"Q matrix contains unknown cluster: {error.args[0]}") from error
+        raise ValueError(
+            f"Q matrix contains unknown cluster: {error.args[0]}"
+        ) from error
 
 
 def neighbor_branch_lengths(
@@ -166,13 +172,17 @@ def neighbor_branch_lengths(
     :return: Branch lengths to first and second, respectively.
     """
     if len(clusters) < 3:
-        raise ValueError("Neighbor Joining branch lengths require at least three clusters")
+        raise ValueError(
+            "Neighbor Joining branch lengths require at least three clusters"
+        )
 
     totals = total_distances(clusters, distances)
     pair_distance = lookup_distance(first, second, distances)
     divisor = 2.0 * (len(clusters) - 2)
     # NJ allows child branches to differ when one lineage is farther from the remaining taxa.
-    first_length = 0.5 * pair_distance + (totals[first.name] - totals[second.name]) / divisor
+    first_length = (
+        0.5 * pair_distance + (totals[first.name] - totals[second.name]) / divisor
+    )
     second_length = pair_distance - first_length
     return first_length, second_length
 
@@ -195,12 +205,13 @@ def updated_distance_map(
     """
     next_distances: DistanceMap = {}
     remaining = [
-        cluster for cluster in clusters
+        cluster
+        for cluster in clusters
         if cluster is not first and cluster is not second
     ]
 
     for left_index, left in enumerate(remaining):
-        for right in remaining[left_index + 1:]:
+        for right in remaining[left_index + 1 :]:
             # Distances between unaffected clusters carry forward unchanged.
             next_distances[_distance_key(left.name, right.name)] = lookup_distance(
                 left,
@@ -274,7 +285,7 @@ def _initial_distance_map(labels: list[str], matrix: list[list[float]]) -> Dista
     return {
         _distance_key(left, right): matrix[label_indexes[left]][label_indexes[right]]
         for left_index, left in enumerate(sorted_labels)
-        for right in sorted_labels[left_index + 1:]
+        for right in sorted_labels[left_index + 1 :]
     }
 
 
@@ -287,4 +298,5 @@ def _distance_key(first: str, second: str) -> tuple[str, str]:
     """
     if first == second:
         raise ValueError("A distance key requires two distinct cluster names")
+
     return tuple(sorted((first, second)))

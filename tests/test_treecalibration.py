@@ -4,12 +4,12 @@ import json
 
 import pytest
 
+from common import DARK_THEME
+from molecular_clock_simulation.calibration_ui import clear_calibration_state
+from molecular_clock_simulation.reconstruction import calibrated_tree_to_dot
 from treecalibration.calibration import calibrate_tree, to_newick
 from treecalibration.cli import main
 from treecomparison.comparison import parse_newick
-from molecular_clock_simulation.calibration_ui import clear_calibration_state
-from molecular_clock_simulation.reconstruction import calibrated_tree_to_dot
-from common import DARK_THEME
 
 
 def test_calibrate_tree_scales_copy_from_mrca_tip_depth():
@@ -80,11 +80,22 @@ def test_cli_writes_calibrated_tree_and_report(tmp_path):
     calibration_path = tmp_path / "calibration.json"
     output_path = tmp_path / "output" / "dated_tree"
     tree_path.write_text("((A:2,B:2):1,C:3);", encoding="utf-8")
-    calibration_path.write_text(json.dumps({"node": {"taxa": ["A", "B"]}, "age_mya": 10}), encoding="utf-8")
+    calibration_path.write_text(
+        json.dumps({"node": {"taxa": ["A", "B"]}, "age_mya": 10}), encoding="utf-8"
+    )
 
-    assert main(["-i", str(tree_path), "-c", str(calibration_path), "-o", str(output_path)]) == 0
-    assert (tmp_path / "output" / "dated_tree.newick").read_text(encoding="utf-8") == "((A:10,B:10):5,C:15);\n"
-    report = json.loads((tmp_path / "output" / "dated_tree_metadata.json").read_text(encoding="utf-8"))
+    assert (
+        main(
+            ["-i", str(tree_path), "-c", str(calibration_path), "-o", str(output_path)]
+        )
+        == 0
+    )
+    assert (tmp_path / "output" / "dated_tree.newick").read_text(
+        encoding="utf-8"
+    ) == "((A:10,B:10):5,C:15);\n"
+    report = json.loads(
+        (tmp_path / "output" / "dated_tree_metadata.json").read_text(encoding="utf-8")
+    )
     assert report["units"] == "million years"
     assert report["scale_factor"] == pytest.approx(5.0)
 
